@@ -1044,7 +1044,7 @@ html, body {
 .pro-perk { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 13.5px; color: var(--txt-pri); }
 
 
-/* ─── v3.6: RESPONSIVE TELEFON/TABLET + ALT PENCERE TAŞMA DÜZELTMESİ ─── */
+/* ─── v3.7: RESPONSIVE TELEFON/TABLET + ALT PENCERE TAŞMA DÜZELTMESİ ─── */
 :root { --safe-t: env(safe-area-inset-top, 0px); }
 #app { max-width: 100% !important; width: 100%; }
 .map-header { padding-top: calc(14px + var(--safe-t)) !important; }
@@ -1068,12 +1068,12 @@ html, body {
 }
 
 
-/* ─── v3.6: KAPALI ALT PENCERE SIZINTISI VE SADE HARİTA DÜZELTMESİ ─── */
+/* ─── v3.7: KAPALI ALT PENCERE SIZINTISI VE SADE HARİTA DÜZELTMESİ ─── */
 .radius-picker { visibility: hidden; pointer-events: none; }
 .radius-picker.open { visibility: visible; pointer-events: all; }
 
 
-/* ─── v3.6: UYDU KATMANI VE AKILLI PARK TAHMİNİ ─── */
+/* ─── v3.7: UYDU KATMANI VE AKILLI PARK TAHMİNİ ─── */
 #leaflet-map.sat-mode .leaflet-tile-pane { filter: none !important; }
 .sat-btn, .ai-btn {
   position: absolute; right: 16px; z-index: 500;
@@ -1105,6 +1105,19 @@ html, body {
   background: var(--bg-high); border-left: 3px solid var(--accent);
   padding: 10px 12px; border-radius: 6px; margin-bottom: 14px;
 }
+
+
+/* ─── v3.7: HARİTADA UZUN BASMA (MANUEL NOKTA İŞARETLEME) ─── */
+.pick-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.pick-btn {
+  width: 100%; padding: 14px 16px; border-radius: var(--r);
+  border: 1px solid var(--border); background: var(--bg-high);
+  color: var(--txt-pri); font-size: 14.5px; font-weight: 700;
+  text-align: left; cursor: pointer; font-family: inherit;
+  display: flex; align-items: center; gap: 10px;
+}
+.pick-btn.primary { background: var(--accent); color: #000; border-color: var(--accent); }
+.pick-btn:active { transform: scale(.98); }
 
 </style>
 </head>
@@ -1414,9 +1427,9 @@ html, body {
         <span style="color:var(--danger);">Yerel Verilerimi Sıfırla</span>
         <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
-      <div class="menu-item" onclick="showToast('ParkBul v3.6 · Play Store Sürümü', 'success')">
+      <div class="menu-item" onclick="showToast('ParkBul v3.7 · Play Store Sürümü', 'success')">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        <span>Hakkında (v3.6)</span>
+        <span>Hakkında (v3.7)</span>
         <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
     </div>
@@ -1511,7 +1524,7 @@ html, body {
     <button class="btn-primary" onclick="activateProDemo()">Yakında Google Play'de · 69 ₺/ay</button>
   </div>
 
-  <!-- ░░ AKILLI PARK TAHMİNİ SHEET (v3.6) ░░ -->
+  <!-- ░░ AKILLI PARK TAHMİNİ SHEET (v3.7) ░░ -->
   <div class="rp-backdrop" id="ai-backdrop" onclick="closeSmartForecast()"></div>
   <div class="radius-picker" id="ai-sheet">
     <div class="rp-handle"></div>
@@ -1530,6 +1543,19 @@ html, body {
       <div class="ai-pills" id="ai-pills"></div>
       <div class="ai-advice" id="ai-advice"></div>
       <button class="btn-primary" onclick="closeSmartForecast()">Haritaya Dön</button>
+    </div>
+  </div>
+
+  <!-- ░░ HARİTADAN NOKTA SEÇ SHEET (v3.7) ░░ -->
+  <div class="rp-backdrop" id="map-pick-backdrop" onclick="closeMapPickSheet()"></div>
+  <div class="radius-picker" id="map-pick-sheet">
+    <div class="rp-handle"></div>
+    <div class="rp-title">📍 Seçilen Nokta</div>
+    <div style="font-size:12.5px;color:var(--txt-sec);" id="map-pick-coords">—</div>
+    <div class="pick-actions">
+      <button class="pick-btn primary" onclick="pickActionReport()">🟢 Burayı Park Durumu Bildir (+10 Puan)</button>
+      <button class="pick-btn" onclick="pickActionPark()">🚗 Aracımı Buraya İşaretle</button>
+      <button class="pick-btn" onclick="pickActionSecret()">🔒 Gizli Yerlerime Kaydet (Sadece Bana Özel)</button>
     </div>
   </div>
 </div>
@@ -1562,7 +1588,7 @@ let prevScreen = 'map';
 let selectedSpot = null;
 let selectedStatus = null;
 let selectedCap = null;
-let reportSpotId = null;
+let reportSpotId = null; reportCustomLat = null; reportCustomLng = null;
 let mapInitialized = false;
 
 // ─── INIT ────────────────────────────────────────────
@@ -1639,6 +1665,7 @@ function initMap() {
 
   getLocation();
   renderParkedState();
+  bindMapLongPress();
 }
 
 function getLocation() {
@@ -2341,8 +2368,8 @@ async function submitReport() {
     status: selectedStatus,
     cap: selectedCap,
     note: noteVal,
-    lat: userLat,
-    lng: userLng
+    lat: reportCustomLat ?? userLat,
+    lng: reportCustomLng ?? userLng
   });
 
   btn.textContent = 'Bildir (+10 Puan)';
@@ -3018,7 +3045,7 @@ function resetAllUserData() {
 }
 
 
-// ─── v3.6: UYDU GÖRÜNÜMÜ, AKILLI ÇEVRE TAHMİNİ & TAZE GPS PARK ───
+// ─── v3.7: UYDU GÖRÜNÜMÜ, AKILLI ÇEVRE TAHMİNİ & TAZE GPS PARK ───
 let baseTileLayer = null, satTileLayer = null, satLabelsLayer = null, isSatellite = false;
 
 function toggleSatellite() {
@@ -3118,7 +3145,7 @@ async function openSmartForecast() {
 }
 
 
-// ─── v3.6: GOOGLE ADMOB ÖDÜLLÜ VİDEO REKLAM ───
+// ─── v3.7: GOOGLE ADMOB ÖDÜLLÜ VİDEO REKLAM ───
 // AdMob hesabın hazır olunca buradaki Test ID yerine kendi Rewarded Ad Unit ID'ni yaz ve ADMOB_IS_TESTING = false yap:
 const ADMOB_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917';
 const ADMOB_IS_TESTING = true;
@@ -3157,6 +3184,80 @@ async function watchRewardedAd() {
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = orig; }
   }
+}
+
+
+// ─── v3.7: HARİTADA UZUN BASMA İLE MANUEL NOKTA SEÇİMİ ───
+let pickedLat = null, pickedLng = null, pickedMarker = null;
+let reportCustomLat = null, reportCustomLng = null;
+
+function bindMapLongPress() {
+  if (!leafletMap || leafletMap._pbLongPressBound) return;
+  leafletMap._pbLongPressBound = true;
+  leafletMap.on('contextmenu', e => openMapPickSheet(e.latlng.lat, e.latlng.lng));
+  const el = document.getElementById('leaflet-map');
+  let lpTimer = null, startPt = null;
+  el.addEventListener('touchstart', ev => {
+    if (ev.touches.length !== 1) { clearTimeout(lpTimer); return; }
+    const t = ev.touches[0];
+    startPt = { x: t.clientX, y: t.clientY };
+    lpTimer = setTimeout(() => {
+      const rect = el.getBoundingClientRect();
+      const ll = leafletMap.containerPointToLatLng([t.clientX - rect.left, t.clientY - rect.top]);
+      openMapPickSheet(ll.lat, ll.lng);
+    }, 550);
+  }, { passive: true });
+  el.addEventListener('touchmove', ev => {
+    if (!startPt || !ev.touches.length) return;
+    const t = ev.touches[0];
+    if (Math.hypot(t.clientX - startPt.x, t.clientY - startPt.y) > 12) clearTimeout(lpTimer);
+  }, { passive: true });
+  el.addEventListener('touchend', () => clearTimeout(lpTimer), { passive: true });
+  el.addEventListener('touchcancel', () => clearTimeout(lpTimer), { passive: true });
+}
+
+function openMapPickSheet(lat, lng) {
+  pickedLat = lat; pickedLng = lng;
+  if (pickedMarker && leafletMap) leafletMap.removeLayer(pickedMarker);
+  if (leafletMap) {
+    pickedMarker = L.marker([lat, lng], {
+      icon: L.divIcon({ className: '', html: '<div class="search-pin"></div>', iconSize: [18,18], iconAnchor: [9,9] })
+    }).addTo(leafletMap);
+  }
+  document.getElementById('map-pick-coords').textContent = `Haritadan seçildi: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+  document.getElementById('map-pick-sheet').classList.add('open');
+  document.getElementById('map-pick-backdrop').classList.add('open');
+}
+
+function closeMapPickSheet() {
+  document.getElementById('map-pick-sheet').classList.remove('open');
+  document.getElementById('map-pick-backdrop').classList.remove('open');
+  if (pickedMarker && leafletMap) { leafletMap.removeLayer(pickedMarker); pickedMarker = null; }
+}
+
+function pickActionReport() {
+  const lat = pickedLat, lng = pickedLng;
+  closeMapPickSheet();
+  reportSpotId = null; reportCustomLat = lat; reportCustomLng = lng;
+  goTo('report');
+  document.getElementById('report-location-text').textContent = `Seçilen nokta: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+}
+
+function pickActionPark() {
+  const lat = pickedLat, lng = pickedLng;
+  closeMapPickSheet();
+  const note = prompt('İstersen kısa bir not ekle (opsiyonel, ör. Balkondan görülen köşe):') || '';
+  if (typeof saveParkedLocation === 'function') saveParkedLocation(lat, lng, note.trim(), null);
+}
+
+function pickActionSecret() {
+  const lat = pickedLat, lng = pickedLng;
+  closeMapPickSheet();
+  const name = prompt('Gizli park yerinin adı (ör. Evin karşısındaki cep):');
+  if (!name || !name.trim()) return;
+  secretSpots.unshift({ id: 'sec_' + Date.now(), name: name.trim(), lat, lng, createdAt: Date.now() });
+  localStorage.setItem('pb_secret_spots', JSON.stringify(secretSpots));
+  showToast('🔒 Seçilen nokta Gizli Yerlerine kaydedildi!', 'success');
 }
 
 // ─── BOOT ────────────────────────────────────────────
