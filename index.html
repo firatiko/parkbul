@@ -1044,7 +1044,7 @@ html, body {
 .pro-perk { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 13.5px; color: var(--txt-pri); }
 
 
-/* ─── v3.8: RESPONSIVE TELEFON/TABLET + ALT PENCERE TAŞMA DÜZELTMESİ ─── */
+/* ─── v3.9: RESPONSIVE TELEFON/TABLET + ALT PENCERE TAŞMA DÜZELTMESİ ─── */
 :root { --safe-t: env(safe-area-inset-top, 0px); }
 #app { max-width: 100% !important; width: 100%; }
 .map-header { padding-top: calc(14px + var(--safe-t)) !important; }
@@ -1068,12 +1068,12 @@ html, body {
 }
 
 
-/* ─── v3.8: KAPALI ALT PENCERE SIZINTISI VE SADE HARİTA DÜZELTMESİ ─── */
+/* ─── v3.9: KAPALI ALT PENCERE SIZINTISI VE SADE HARİTA DÜZELTMESİ ─── */
 .radius-picker { visibility: hidden; pointer-events: none; }
 .radius-picker.open { visibility: visible; pointer-events: all; }
 
 
-/* ─── v3.8: UYDU KATMANI VE AKILLI PARK TAHMİNİ ─── */
+/* ─── v3.9: UYDU KATMANI VE AKILLI PARK TAHMİNİ ─── */
 #leaflet-map.sat-mode .leaflet-tile-pane { filter: none !important; }
 .sat-btn, .ai-btn {
   position: absolute; right: 16px; z-index: 500;
@@ -1107,7 +1107,7 @@ html, body {
 }
 
 
-/* ─── v3.8: HARİTADA UZUN BASMA (MANUEL NOKTA İŞARETLEME) ─── */
+/* ─── v3.9: HARİTADA UZUN BASMA (MANUEL NOKTA İŞARETLEME) ─── */
 .pick-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
 .pick-btn {
   width: 100%; padding: 14px 16px; border-radius: var(--r);
@@ -1120,7 +1120,7 @@ html, body {
 .pick-btn:active { transform: scale(.98); }
 
 
-/* ─── v3.8: iOS SAFARI UZUN BASMA + ANLIK HARİTA ─── */
+/* ─── v3.9: iOS SAFARI UZUN BASMA + ANLIK HARİTA ─── */
 #leaflet-map, #leaflet-map * {
   -webkit-touch-callout: none !important;
   -webkit-user-select: none !important;
@@ -1435,9 +1435,9 @@ html, body {
         <span style="color:var(--danger);">Yerel Verilerimi Sıfırla</span>
         <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
-      <div class="menu-item" onclick="showToast('ParkBul v3.8 · Play Store Sürümü', 'success')">
+      <div class="menu-item" onclick="showToast('ParkBul v3.9 · Play Store Sürümü', 'success')">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        <span>Hakkında (v3.8)</span>
+        <span>Hakkında (v3.9)</span>
         <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
     </div>
@@ -1532,7 +1532,7 @@ html, body {
     <button class="btn-primary" onclick="activateProDemo()">Yakında Google Play'de · 69 ₺/ay</button>
   </div>
 
-  <!-- ░░ AKILLI PARK TAHMİNİ SHEET (v3.8) ░░ -->
+  <!-- ░░ AKILLI PARK TAHMİNİ SHEET (v3.9) ░░ -->
   <div class="rp-backdrop" id="ai-backdrop" onclick="closeSmartForecast()"></div>
   <div class="radius-picker" id="ai-sheet">
     <div class="rp-handle"></div>
@@ -1554,7 +1554,7 @@ html, body {
     </div>
   </div>
 
-  <!-- ░░ HARİTADAN NOKTA SEÇ SHEET (v3.8) ░░ -->
+  <!-- ░░ HARİTADAN NOKTA SEÇ SHEET (v3.9) ░░ -->
   <div class="rp-backdrop" id="map-pick-backdrop" onclick="closeMapPickSheet()"></div>
   <div class="radius-picker" id="map-pick-sheet">
     <div class="rp-handle"></div>
@@ -3066,8 +3066,8 @@ function resetAllUserData() {
 }
 
 
-// ─── v3.8: UYDU GÖRÜNÜMÜ, AKILLI ÇEVRE TAHMİNİ & TAZE GPS PARK ───
-let baseTileLayer = null, satTileLayer = null, satLabelsLayer = null, isSatellite = false;
+// ─── v3.9: UYDU GÖRÜNÜMÜ, AKILLI ÇEVRE TAHMİNİ & TAZE GPS PARK ───
+var baseTileLayer = null, satTileLayer = null, satLabelsLayer = null, isSatellite = false;
 
 function toggleSatellite() {
   if (!leafletMap) return;
@@ -3166,7 +3166,7 @@ async function openSmartForecast() {
 }
 
 
-// ─── v3.8: GOOGLE ADMOB ÖDÜLLÜ VİDEO REKLAM ───
+// ─── v3.9: GOOGLE ADMOB ÖDÜLLÜ VİDEO REKLAM ───
 // AdMob hesabın hazır olunca buradaki Test ID yerine kendi Rewarded Ad Unit ID'ni yaz ve ADMOB_IS_TESTING = false yap:
 const ADMOB_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917';
 const ADMOB_IS_TESTING = true;
@@ -3208,9 +3208,9 @@ async function watchRewardedAd() {
 }
 
 
-// ─── v3.8: HARİTADA UZUN BASMA İLE MANUEL NOKTA SEÇİMİ ───
-let pickedLat = null, pickedLng = null, pickedMarker = null;
-let reportCustomLat = null, reportCustomLng = null;
+// ─── v3.9: HARİTADA UZUN BASMA İLE MANUEL NOKTA SEÇİMİ ───
+var pickedLat = null, pickedLng = null, pickedMarker = null;
+var reportCustomLat = null, reportCustomLng = null;
 
 function bindMapLongPress() {
   if (!leafletMap || leafletMap._pbLongPressBound) return;
