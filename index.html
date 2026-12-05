@@ -1,0 +1,3178 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ParkBul">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-512.png">
+<title>ParkBul</title>
+
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+
+<!-- Inter font -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+/* ─── RESET & TOKENS ─────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+:root {
+  --bg:        #111111;
+  --bg-card:   #1A1A1A;
+  --bg-high:   #242424;
+  --accent:    #00E5A0;
+  --accent-dim:rgba(0,229,160,.10);
+  --accent-txt:#003d28;
+  --warn:      #EF9F27;
+  --danger:    #E24B4A;
+  --txt-pri:   #FFFFFF;
+  --txt-sec:   #888888;
+  --txt-mut:   #555555;
+  --border:    #2A2A2A;
+  --r:         14px;
+  --r-sm:      8px;
+  --nav-h:     64px;
+  --safe-b:    env(safe-area-inset-bottom, 0px);
+}
+html, body {
+  height: 100%;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--txt-pri);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── APP SHELL ──────────────────────────────────── */
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 430px;
+  margin: 0 auto;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* ─── SCREENS ────────────────────────────────────── */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s ease;
+}
+.screen.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* ─── BOTTOM NAV ─────────────────────────────────── */
+#bottom-nav {
+  position: absolute;
+  bottom: 0;
+  left: 0; right: 0;
+  height: calc(var(--nav-h) + var(--safe-b));
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: flex-start;
+  padding-top: 8px;
+  z-index: 1000;
+  backdrop-filter: blur(12px);
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: var(--txt-mut);
+  transition: color .2s;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .3px;
+}
+.nav-item.active { color: var(--accent); }
+.nav-item svg { width: 22px; height: 22px; }
+
+/* ─── ONBOARDING ─────────────────────────────────── */
+#screen-onboarding {
+  background: var(--bg);
+  justify-content: center;
+  align-items: center;
+  padding: 40px 32px;
+  gap: 0;
+}
+.ob-logo {
+  width: 80px; height: 80px;
+  background: var(--accent);
+  border-radius: 22px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 28px;
+  box-shadow: 0 0 40px rgba(0,229,160,.35);
+}
+.ob-logo svg { width: 44px; height: 44px; fill: #000; }
+.ob-title { font-size: 36px; font-weight: 800; letter-spacing: -1px; margin-bottom: 8px; }
+.ob-title span { color: var(--accent); }
+.ob-sub { color: var(--txt-sec); font-size: 16px; text-align: center; line-height: 1.5; margin-bottom: 48px; }
+.ob-features { display: flex; flex-direction: column; gap: 16px; width: 100%; margin-bottom: 40px; }
+.ob-feat { display: flex; align-items: center; gap: 14px; }
+.ob-feat-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: var(--accent-dim);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.ob-feat-icon svg { width: 20px; height: 20px; stroke: var(--accent); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ob-feat-text h4 { font-size: 14px; font-weight: 600; }
+.ob-feat-text p { font-size: 12px; color: var(--txt-sec); margin-top: 2px; }
+.btn-primary {
+  width: 100%;
+  padding: 16px;
+  background: var(--accent);
+  color: #000;
+  font-size: 16px;
+  font-weight: 700;
+  border: none;
+  border-radius: var(--r);
+  cursor: pointer;
+  letter-spacing: .2px;
+  transition: transform .1s, box-shadow .2s;
+}
+.btn-primary:active { transform: scale(.98); }
+
+/* ─── TOUR ───────────────────────────────────────── */
+#tour-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2000;
+  pointer-events: none;
+  display: none;
+}
+#tour-overlay.active { display: block; }
+
+/* Dark backdrop with hole */
+.tour-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,.75);
+  pointer-events: all;
+}
+
+/* Highlight cutout — animated ring */
+.tour-highlight {
+  position: absolute;
+  border-radius: 12px;
+  box-shadow: 0 0 0 9999px rgba(0,0,0,.75), 0 0 0 3px var(--accent);
+  transition: all .4s cubic-bezier(.4,0,.2,1);
+  pointer-events: none;
+  animation: pulse-ring 2s ease-in-out infinite;
+}
+@keyframes pulse-ring {
+  0%,100% { box-shadow: 0 0 0 9999px rgba(0,0,0,.75), 0 0 0 3px var(--accent), 0 0 0 6px rgba(0,229,160,.2); }
+  50%      { box-shadow: 0 0 0 9999px rgba(0,0,0,.75), 0 0 0 3px var(--accent), 0 0 0 12px rgba(0,229,160,.1); }
+}
+
+/* Tour card */
+.tour-card {
+  position: absolute;
+  left: 16px; right: 16px;
+  background: var(--bg-card);
+  border: 1px solid rgba(0,229,160,.3);
+  border-radius: var(--r);
+  padding: 18px 18px 14px;
+  pointer-events: all;
+  box-shadow: 0 8px 32px rgba(0,0,0,.6);
+  transition: all .4s cubic-bezier(.4,0,.2,1);
+}
+.tour-step-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.tour-step-dots { display: flex; gap: 5px; margin-bottom: 8px; }
+.tour-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--border);
+  transition: background .3s, width .3s;
+}
+.tour-dot.active { background: var(--accent); width: 18px; border-radius: 3px; }
+.tour-card h3 { font-size: 17px; font-weight: 700; margin-bottom: 6px; line-height: 1.3; }
+.tour-card p  { font-size: 13px; color: var(--txt-sec); line-height: 1.55; margin-bottom: 16px; white-space: pre-line; }
+.tour-card { max-height: calc(100% - 20px); overflow-y: auto; }
+
+/* Küçük telefonlar (ör. 360×640) */
+@media (max-height: 720px) {
+  .tour-card { padding: 14px 14px 10px; }
+  .tour-card h3 { font-size: 15px; margin-bottom: 4px; }
+  .tour-card p  { font-size: 12.5px; line-height: 1.45; margin-bottom: 12px; }
+  .tour-btn-next, .tour-btn-skip { padding: 10px; }
+
+  #screen-onboarding { padding: 24px 24px; justify-content: flex-start; overflow-y: auto; }
+  .ob-logo { width: 60px; height: 60px; border-radius: 16px; margin: 8px 0 16px; }
+  .ob-logo svg { width: 32px; height: 32px; }
+  .ob-title { font-size: 30px; }
+  .ob-sub { font-size: 14px; margin-bottom: 24px; }
+  .ob-features { gap: 12px; margin-bottom: 24px; }
+}
+#screen-onboarding { overflow-y: auto; }
+#screen-onboarding > * { flex-shrink: 0; }
+.tour-actions { display: flex; gap: 8px; align-items: center; }
+.tour-btn-next {
+  flex: 1;
+  padding: 12px;
+  background: var(--accent);
+  color: #000;
+  font-size: 14px;
+  font-weight: 700;
+  border: none;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.tour-btn-skip {
+  padding: 12px 14px;
+  background: transparent;
+  color: var(--txt-mut);
+  font-size: 13px;
+  border: none;
+  cursor: pointer;
+}
+
+/* Arrow pointer */
+.tour-arrow {
+  position: absolute;
+  width: 0; height: 0;
+  left: 32px;
+}
+.tour-arrow.down {
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 10px solid rgba(0,229,160,.3);
+  bottom: -10px;
+}
+.tour-arrow.up {
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-bottom: 10px solid rgba(0,229,160,.3);
+  top: -10px;
+}
+
+/* ─── MAP SCREEN ─────────────────────────────────── */
+#screen-map {
+  padding-bottom: var(--nav-h);
+}
+#map {
+  flex: 1;
+  position: relative;
+}
+#leaflet-map {
+  width: 100%;
+  height: 100%;
+}
+/* Dark Leaflet tiles overlay */
+#leaflet-map .leaflet-tile-pane { filter: brightness(.7) saturate(.8) invert(1) hue-rotate(180deg); }
+
+.map-header {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 500;
+  padding: 16px 16px 0;
+  display: flex;
+  gap: 10px;
+  pointer-events: none;
+}
+.map-header > * { pointer-events: all; }
+.search-bar {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 12px 14px;
+  box-shadow: 0 4px 20px rgba(0,0,0,.4);
+}
+.search-bar svg { width: 18px; height: 18px; stroke: var(--txt-sec); fill: none; stroke-width: 2; flex-shrink: 0; stroke-linecap: round; stroke-linejoin: round; }
+.search-bar input {
+  flex: 1; border: none; background: transparent;
+  color: var(--txt-pri); font-size: 14px; outline: none;
+  font-family: inherit;
+}
+.search-bar input::placeholder { color: var(--txt-mut); }
+.search-bar { position: relative; }
+.search-clear {
+  display: none; border: none; background: none; color: var(--txt-sec);
+  font-size: 18px; line-height: 1; cursor: pointer; padding: 0 2px;
+}
+.search-clear.show { display: block; }
+.search-results {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--r); overflow: hidden; display: none;
+  box-shadow: 0 8px 28px rgba(0,0,0,.5); z-index: 700;
+}
+.search-results.show { display: block; }
+.sr-item {
+  padding: 12px 14px; border-bottom: 1px solid var(--border); cursor: pointer;
+}
+.sr-item:last-child { border-bottom: none; }
+.sr-item:hover, .sr-item:active { background: var(--bg-high); }
+.sr-main { font-size: 14px; font-weight: 600; }
+.sr-sub  { font-size: 12px; color: var(--txt-sec); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sr-empty { padding: 14px; font-size: 13px; color: var(--txt-sec); }
+/* OSM park katmanı */
+.osm-btn {
+  position: absolute; top: 76px; right: 16px; z-index: 500;
+  width: 48px; height: 48px; border-radius: var(--r-sm);
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--txt-sec); font-weight: 800; font-size: 18px; font-family: inherit;
+  cursor: pointer; box-shadow: 0 4px 20px rgba(0,0,0,.4);
+}
+.osm-btn.on { color: #000; background: var(--accent); border-color: var(--accent); }
+.osm-legend {
+  position: absolute; top: 76px; right: 74px; z-index: 500;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-sm);
+  padding: 10px 12px; font-size: 12px; color: var(--txt-sec);
+  box-shadow: 0 4px 20px rgba(0,0,0,.4); display: none; max-width: 210px;
+}
+.osm-legend.show { display: block; }
+.lg-row { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+.lg-row:first-of-type { margin-top: 0; }
+.lg-line { width: 22px; height: 0; border-top: 4px solid; border-radius: 2px; flex-shrink: 0; }
+.lg-status { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); color: var(--txt-pri); line-height: 1.4; }
+.osm-p {
+  width: 22px; height: 22px; border-radius: 6px; background: #4DA3FF; color: #000;
+  font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center;
+  border: 2px solid #000;
+}
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--bg-card); color: var(--txt-pri); }
+.leaflet-popup-content { font-family: inherit; font-size: 13px; line-height: 1.5; margin: 12px 14px; }
+.leaflet-popup-content b { color: var(--accent); }
+.search-pin {
+  width: 18px; height: 18px; background: #fff; border: 4px solid #00E5A0;
+  border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,.5);
+}
+.map-btn {
+  width: 48px; height: 48px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(0,0,0,.4);
+}
+.map-btn svg { width: 20px; height: 20px; stroke: var(--txt-pri); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Map bottom sheet */
+.map-sheet {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  z-index: 500;
+  padding: 0 16px 12px;
+}
+.radius-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  color: var(--txt-sec);
+  margin-bottom: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+.radius-pill span { color: var(--accent); font-weight: 600; }
+
+/* Radius picker sheet */
+.radius-picker {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+  border-radius: 20px 20px 0 0;
+  padding: 20px 20px 32px;
+  z-index: 600;
+  transform: translateY(100%);
+  transition: transform .3s cubic-bezier(.4,0,.2,1);
+}
+.radius-picker.open { transform: translateY(0); }
+.rp-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 20px; }
+.rp-title { font-size: 15px; font-weight: 700; margin-bottom: 16px; }
+.rp-opts { display: flex; gap: 8px; }
+.rp-opt {
+  flex: 1;
+  padding: 12px 6px;
+  background: var(--bg-high);
+  border: 2px solid var(--border);
+  border-radius: var(--r);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.rp-opt .rp-val { font-size: 16px; font-weight: 700; color: var(--txt-pri); }
+.rp-opt .rp-lbl { font-size: 10px; color: var(--txt-sec); margin-top: 3px; }
+.rp-opt.selected { border-color: var(--accent); background: var(--accent-dim); }
+.rp-opt.selected .rp-val { color: var(--accent); }
+.rp-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 599;
+  display: none;
+}
+.rp-backdrop.open { display: block; }
+.spots-row {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.spots-row::-webkit-scrollbar { display: none; }
+
+/* Mini spot card */
+.mini-card {
+  flex-shrink: 0;
+  width: 200px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: border-color .2s;
+}
+.mini-card:hover { border-color: var(--accent); }
+.mini-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+.mini-card-name { font-size: 13px; font-weight: 600; line-height: 1.3; flex: 1; padding-right: 8px; }
+.status-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 3px;
+}
+.dot-available { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.dot-limited   { background: var(--warn); }
+.dot-full      { background: var(--danger); }
+.dot-unknown   { background: var(--txt-mut); }
+.mini-card-meta { display: flex; gap: 8px; }
+.meta-tag {
+  font-size: 11px;
+  color: var(--txt-sec);
+  background: var(--bg-high);
+  padding: 3px 7px;
+  border-radius: 4px;
+}
+.meta-tag.accent { color: var(--accent); background: var(--accent-dim); }
+
+/* Map FAB */
+.fab-report {
+  position: absolute;
+  bottom: 180px;
+  right: 16px;
+  z-index: 500;
+  width: 52px; height: 52px;
+  background: var(--accent);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(0,229,160,.4);
+  border: none;
+  transition: transform .1s;
+}
+.fab-report:active { transform: scale(.93); }
+.fab-report svg { width: 22px; height: 22px; fill: none; stroke: #000; stroke-width: 3; stroke-linecap: round; }
+
+/* Location dot overlay */
+.map-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  z-index: 600;
+  gap: 16px;
+}
+.spinner {
+  width: 40px; height: 40px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.map-loading p { color: var(--txt-sec); font-size: 14px; }
+
+/* ─── SPOT DETAIL ────────────────────────────────── */
+#screen-detail {
+  background: var(--bg);
+  overflow-y: auto;
+  padding-bottom: calc(var(--nav-h) + 20px);
+}
+.detail-header {
+  padding: 20px 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.back-btn {
+  width: 38px; height: 38px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0;
+}
+.back-btn svg { width: 18px; height: 18px; stroke: var(--txt-pri); fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.detail-header h2 { font-size: 18px; font-weight: 700; line-height: 1.2; }
+.detail-body { padding: 0 20px; display: flex; flex-direction: column; gap: 16px; }
+.status-banner {
+  padding: 14px 16px;
+  border-radius: var(--r);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.sb-available { background: rgba(0,229,160,.12); color: var(--accent); border: 1px solid rgba(0,229,160,.2); }
+.sb-limited   { background: rgba(239,159,39,.12);  color: var(--warn);   border: 1px solid rgba(239,159,39,.2); }
+.sb-full      { background: rgba(226,75,74,.12);   color: var(--danger); border: 1px solid rgba(226,75,74,.2); }
+.sb-unknown   { background: var(--bg-high); color: var(--txt-sec); border: 1px solid var(--border); }
+.status-banner svg { width: 20px; height: 20px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.detail-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px;
+}
+.detail-card h3 { font-size: 12px; color: var(--txt-mut); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 12px; font-weight: 600; }
+.info-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.info-row:last-child { border-bottom: none; }
+.info-row .lbl { color: var(--txt-sec); font-size: 13px; }
+.info-row .val { font-size: 13px; font-weight: 500; }
+.report-history { display: flex; flex-direction: column; gap: 10px; }
+.rh-item { display: flex; align-items: center; gap: 10px; }
+.rh-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.rh-text { font-size: 13px; color: var(--txt-sec); }
+.rh-time { font-size: 11px; color: var(--txt-mut); margin-left: auto; }
+.btn-report-full {
+  width: 100%;
+  padding: 15px;
+  background: var(--accent);
+  color: #000;
+  font-size: 15px;
+  font-weight: 700;
+  border: none;
+  border-radius: var(--r);
+  cursor: pointer;
+  margin-top: 4px;
+  transition: transform .1s;
+}
+.btn-report-full:active { transform: scale(.98); }
+
+/* ─── REPORT SCREEN ──────────────────────────────── */
+#screen-report {
+  overflow-y: auto;
+  padding-bottom: calc(var(--nav-h) + 20px);
+}
+.report-header {
+  padding: 20px 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.report-header h2 { font-size: 20px; font-weight: 700; }
+.report-body { padding: 0 20px; display: flex; flex-direction: column; gap: 20px; }
+.field-label { font-size: 13px; color: var(--txt-sec); margin-bottom: 10px; font-weight: 500; }
+.status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.status-opt {
+  padding: 14px;
+  background: var(--bg-card);
+  border: 2px solid var(--border);
+  border-radius: var(--r);
+  cursor: pointer;
+  text-align: center;
+  transition: border-color .2s, background .2s;
+}
+.status-opt .s-icon { font-size: 22px; margin-bottom: 6px; }
+.status-opt .s-label { font-size: 13px; font-weight: 600; }
+.status-opt .s-desc { font-size: 11px; color: var(--txt-sec); margin-top: 3px; }
+.status-opt.selected { border-color: var(--accent); background: var(--accent-dim); }
+.status-opt.selected .s-label { color: var(--accent); }
+.cap-opts { display: flex; gap: 8px; flex-wrap: wrap; }
+.cap-opt {
+  padding: 8px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+.cap-opt.selected { border-color: var(--accent); color: var(--accent); }
+.note-input {
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 14px;
+  color: var(--txt-pri);
+  font-size: 14px;
+  font-family: inherit;
+  resize: none;
+  outline: none;
+  transition: border-color .2s;
+}
+.note-input:focus { border-color: var(--accent); }
+.note-input::placeholder { color: var(--txt-mut); }
+.location-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--accent-dim);
+  border: 1px solid rgba(0,229,160,.2);
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  color: var(--accent);
+}
+.location-info svg { width: 16px; height: 16px; stroke: var(--accent); fill: none; stroke-width: 2; flex-shrink: 0; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ─── SAVED SCREEN ───────────────────────────────── */
+#screen-saved {
+  overflow-y: auto;
+  padding-bottom: calc(var(--nav-h) + 20px);
+}
+.screen-header {
+  padding: 24px 20px 0;
+  margin-bottom: 20px;
+}
+.screen-header h1 { font-size: 24px; font-weight: 800; }
+.screen-header p { color: var(--txt-sec); font-size: 14px; margin-top: 4px; }
+.saved-list { padding: 0 16px; display: flex; flex-direction: column; gap: 10px; }
+.saved-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: border-color .2s;
+}
+.saved-card:hover { border-color: rgba(0,229,160,.3); }
+.saved-icon {
+  width: 42px; height: 42px;
+  border-radius: 10px;
+  background: var(--accent-dim);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.saved-icon svg { width: 20px; height: 20px; stroke: var(--accent); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.saved-info { flex: 1; }
+.saved-name { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+.saved-meta { font-size: 12px; color: var(--txt-sec); }
+.saved-status { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 60px 32px;
+  gap: 12px;
+  text-align: center;
+}
+.empty-icon { font-size: 48px; margin-bottom: 4px; }
+.empty-state h3 { font-size: 17px; font-weight: 600; }
+.empty-state p { font-size: 14px; color: var(--txt-sec); line-height: 1.5; }
+
+/* ─── PROFILE SCREEN ─────────────────────────────── */
+#screen-profile {
+  overflow-y: auto;
+  padding-bottom: calc(var(--nav-h) + 20px);
+}
+.profile-hero {
+  padding: 32px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.avatar {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent) 0%, #00bfff 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; font-weight: 800; color: #000;
+  border: 3px solid var(--accent);
+  box-shadow: 0 0 24px rgba(0,229,160,.3);
+}
+.profile-name { font-size: 22px; font-weight: 800; }
+.profile-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent-dim);
+  border: 1px solid rgba(0,229,160,.2);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 13px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 0 16px;
+  margin-bottom: 20px;
+}
+.stat-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px 12px;
+  text-align: center;
+}
+.stat-box .s-val { font-size: 24px; font-weight: 800; color: var(--accent); }
+.stat-box .s-lbl { font-size: 11px; color: var(--txt-sec); margin-top: 4px; }
+.badges-section { padding: 0 16px; margin-bottom: 20px; }
+.section-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+.badges-row { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.badges-row::-webkit-scrollbar { display: none; }
+.badge-item {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 72px;
+}
+.badge-icon {
+  width: 52px; height: 52px;
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px;
+}
+.badge-icon.earned { background: var(--accent-dim); border: 1px solid rgba(0,229,160,.3); }
+.badge-icon.locked { background: var(--bg-high); border: 1px solid var(--border); filter: grayscale(1); opacity: .4; }
+.badge-name { font-size: 10px; color: var(--txt-sec); text-align: center; line-height: 1.3; }
+.menu-list { padding: 0 16px; display: flex; flex-direction: column; gap: 2px; }
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--bg-card);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background .15s;
+}
+.menu-item:hover { background: var(--bg-high); }
+.menu-item svg { width: 18px; height: 18px; stroke: var(--txt-sec); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.menu-item span { font-size: 14px; color: var(--txt-sec); flex: 1; }
+.menu-item .chev { margin-left: auto; }
+
+/* ─── TOAST ──────────────────────────────────────── */
+#toast {
+  position: fixed;
+  bottom: calc(var(--nav-h) + 16px + var(--safe-b));
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 12px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 8px 32px rgba(0,0,0,.5);
+  opacity: 0;
+  transition: opacity .25s, transform .25s;
+  z-index: 9999;
+  pointer-events: none;
+  max-width: calc(100% - 32px);
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+#toast.success { border-color: rgba(0,229,160,.4); color: var(--accent); }
+#toast.error   { border-color: rgba(226,75,74,.4);  color: var(--danger); }
+
+/* ─── LEAFLET CUSTOM MARKERS ─────────────────────── */
+.custom-marker {
+  width: 32px; height: 32px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  border: 2px solid #000;
+  box-shadow: 0 2px 8px rgba(0,0,0,.5);
+}
+.marker-available { background: #00E5A0; }
+.marker-limited   { background: #EF9F27; }
+.marker-full      { background: #E24B4A; }
+.marker-unknown   { background: #555; }
+
+.user-marker {
+  width: 16px; height: 16px;
+  background: #00E5A0;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 4px rgba(0,229,160,.3), 0 2px 8px rgba(0,0,0,.4);
+}
+.radius-circle { }
+
+/* ─── v2: PARKED CAR BAR, DETAIL ACTIONS & NOTES ─── */
+.fab-park {
+  position: absolute;
+  bottom: 242px;
+  right: 16px;
+  z-index: 500;
+  width: 52px; height: 52px;
+  background: var(--bg-card);
+  border: 2px solid var(--accent);
+  color: var(--accent);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(0,0,0,.45);
+  font-size: 20px;
+  transition: transform .1s, background .2s;
+}
+.fab-park:active { transform: scale(.93); }
+.fab-park.parked { background: var(--accent); color: #000; }
+
+.parked-banner {
+  position: absolute;
+  top: 76px; left: 16px; right: 74px;
+  z-index: 510;
+  background: rgba(17, 17, 17, .94);
+  border: 1px solid var(--accent);
+  border-radius: var(--r);
+  padding: 10px 12px;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.55);
+  backdrop-filter: blur(10px);
+}
+.parked-banner.show { display: flex; }
+.pb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pb-title { font-size: 12.5px; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 6px; }
+.pb-timer { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--txt-pri); }
+.pb-actions { display: flex; gap: 6px; }
+.pb-btn {
+  flex: 1; padding: 7px 10px; border-radius: var(--r-sm); font-size: 12px; font-weight: 700;
+  border: none; cursor: pointer; font-family: inherit;
+}
+.pb-btn-leave { background: var(--accent); color: #000; }
+.pb-btn-walk  { background: var(--bg-high); color: var(--txt-pri); border: 1px solid var(--border); }
+
+.car-marker {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: #111; border: 2.5px solid var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; box-shadow: 0 2px 10px rgba(0,229,160,.45);
+}
+
+.save-btn {
+  width: 38px; height: 38px; margin-left: auto;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--r-sm); display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0; color: var(--txt-sec); font-size: 18px;
+  transition: border-color .2s, color .2s, background .2s;
+}
+.save-btn.saved { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+.detail-actions { display: flex; gap: 10px; margin-top: 4px; }
+.btn-nav-dir {
+  flex: 1; padding: 15px 12px;
+  background: var(--bg-high); color: var(--txt-pri);
+  border: 1px solid var(--border); border-radius: var(--r);
+  font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn-nav-dir:active { transform: scale(.98); }
+.detail-actions .btn-report-full { flex: 1.2; margin-top: 0; font-size: 14px; padding: 15px 12px; }
+.rh-note { font-size: 12px; color: var(--txt-sec); margin-left: 18px; margin-top: -6px; padding-left: 8px; border-left: 2px solid var(--border); }
+
+
+/* ─── v3: PLAY STORE FEATURES (FILTERS, OFFERS, PRO, SECRET SPOTS, DENSITY) ─── */
+.filter-bar {
+  position: absolute;
+  top: 72px; left: 16px; right: 72px;
+  z-index: 500;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.filter-bar::-webkit-scrollbar { display: none; }
+.f-chip {
+  flex-shrink: 0;
+  background: rgba(26,26,26,.94);
+  border: 1px solid var(--border);
+  color: var(--txt-sec);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+  backdrop-filter: blur(8px);
+  transition: all .15s;
+}
+.f-chip.active {
+  background: var(--accent);
+  color: #000;
+  border-color: var(--accent);
+}
+.osm-btn { top: 72px; }
+.osm-legend { top: 126px; right: 16px; }
+.parked-banner { top: 112px; left: 16px; right: 72px; }
+
+.offer-strip {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  background: rgba(26,26,26,.95);
+  border: 1px solid rgba(239,159,39,.4);
+  border-radius: var(--r-sm);
+  padding: 8px 11px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.offer-strip.show { display: flex; }
+.offer-badge {
+  background: rgba(239,159,39,.18);
+  color: var(--warn);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.offer-txt { flex: 1; color: var(--txt-pri); line-height: 1.3; }
+.offer-txt small { display: block; color: var(--txt-sec); font-size: 11px; }
+.offer-close { background: none; border: none; color: var(--txt-mut); font-size: 16px; cursor: pointer; padding: 0 4px; }
+
+.mini-card.featured { border-color: rgba(239,159,39,.55); }
+.mini-card.hot { border-color: rgba(0,229,160,.65); box-shadow: 0 0 14px rgba(0,229,160,.16); }
+.meta-tag.ev { color: #60A5FA; background: rgba(96,165,250,.14); }
+.meta-tag.feat { color: var(--warn); background: rgba(239,159,39,.14); }
+.meta-tag.hot { color: #000; background: var(--accent); font-weight: 700; }
+
+.quick-verify { display: flex; gap: 8px; }
+.qv-btn {
+  flex: 1; padding: 11px 10px; border-radius: var(--r-sm);
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--txt-pri); font-size: 13px; font-weight: 600;
+  cursor: pointer; font-family: inherit;
+}
+.qv-btn:active { transform: scale(.98); }
+.qv-btn.yes:hover { border-color: var(--accent); color: var(--accent); }
+.qv-btn.no:hover  { border-color: var(--danger); color: var(--danger); }
+
+.density-bar-bg {
+  height: 8px; background: var(--bg-high); border-radius: 999px; overflow: hidden; margin: 8px 0 6px;
+}
+.density-bar-fill { height: 100%; border-radius: 999px; transition: width .3s; }
+.density-note { font-size: 12px; color: var(--txt-sec); line-height: 1.45; }
+
+.saved-section-hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px; margin: 18px 0 10px;
+}
+.saved-section-hdr h3 { font-size: 13px; color: var(--txt-sec); text-transform: uppercase; letter-spacing: .6px; }
+.btn-secret-add {
+  background: var(--accent-dim); color: var(--accent);
+  border: 1px solid rgba(0,229,160,.3); border-radius: 999px;
+  padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+.secret-del {
+  background: none; border: none; color: var(--txt-mut); font-size: 16px; cursor: pointer; padding: 4px 6px;
+}
+
+.pro-banner {
+  margin: 0 16px 18px;
+  padding: 16px;
+  border-radius: var(--r);
+  background: linear-gradient(135deg, rgba(0,229,160,.16) 0%, rgba(77,163,255,.14) 100%);
+  border: 1px solid rgba(0,229,160,.35);
+  display: flex; align-items: center; gap: 12px; cursor: pointer;
+}
+.pro-banner h4 { font-size: 15px; font-weight: 800; color: var(--txt-pri); }
+.pro-banner p { font-size: 12px; color: var(--txt-sec); margin-top: 2px; }
+.pro-pill {
+  margin-left: auto; background: var(--accent); color: #000;
+  font-size: 11px; font-weight: 800; padding: 6px 10px; border-radius: 999px; white-space: nowrap;
+}
+
+.sheet-input {
+  width: 100%; background: var(--bg-high); border: 1px solid var(--border);
+  border-radius: var(--r-sm); padding: 12px; color: var(--txt-pri);
+  font-size: 14px; font-family: inherit; outline: none; margin-bottom: 12px;
+}
+.sheet-input:focus { border-color: var(--accent); }
+.alarm-opts { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.alarm-opt {
+  padding: 7px 11px; border-radius: 999px; background: var(--bg-high);
+  border: 1px solid var(--border); color: var(--txt-sec); font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.alarm-opt.selected { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+.pro-perk { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 13.5px; color: var(--txt-pri); }
+
+
+/* ─── v3.6: RESPONSIVE TELEFON/TABLET + ALT PENCERE TAŞMA DÜZELTMESİ ─── */
+:root { --safe-t: env(safe-area-inset-top, 0px); }
+#app { max-width: 100% !important; width: 100%; }
+.map-header { padding-top: calc(14px + var(--safe-t)) !important; }
+.filter-bar { top: calc(70px + var(--safe-t)) !important; }
+.osm-btn { top: calc(70px + var(--safe-t)) !important; }
+.osm-legend { top: calc(124px + var(--safe-t)) !important; }
+.parked-banner { top: calc(110px + var(--safe-t)) !important; }
+.screen-header, .detail-header, .report-header { padding-top: calc(20px + var(--safe-t)) !important; }
+.profile-hero { padding-top: calc(28px + var(--safe-t)) !important; }
+#screen-detail .detail-body, #screen-report .report-body, #screen-saved #saved-content, #screen-profile .stats-grid, #screen-profile .badges-section, #screen-profile .pro-banner, #screen-profile .menu-list {
+  max-width: 600px; width: 100%; margin-left: auto; margin-right: auto;
+}
+.rp-backdrop { z-index: 1499 !important; background: rgba(0,0,0,.55); }
+.radius-picker {
+  z-index: 1500 !important;
+  max-height: 85dvh;
+  overflow-y: auto;
+  padding-bottom: calc(28px + var(--safe-b)) !important;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+
+/* ─── v3.6: KAPALI ALT PENCERE SIZINTISI VE SADE HARİTA DÜZELTMESİ ─── */
+.radius-picker { visibility: hidden; pointer-events: none; }
+.radius-picker.open { visibility: visible; pointer-events: all; }
+
+
+/* ─── v3.6: UYDU KATMANI VE AKILLI PARK TAHMİNİ ─── */
+#leaflet-map.sat-mode .leaflet-tile-pane { filter: none !important; }
+.sat-btn, .ai-btn {
+  position: absolute; right: 16px; z-index: 500;
+  width: 48px; height: 48px; border-radius: var(--r-sm);
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--txt-pri); font-size: 19px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,.4);
+}
+.sat-btn { top: calc(126px + var(--safe-t)); }
+.ai-btn  { top: calc(182px + var(--safe-t)); }
+.sat-btn.on { background: var(--accent); color: #000; border-color: var(--accent); }
+.ai-btn:active, .sat-btn:active { transform: scale(.94); }
+.osm-legend { top: calc(70px + var(--safe-t)) !important; right: 74px !important; }
+.ai-score-row { display: flex; align-items: center; gap: 14px; margin: 10px 0 14px; }
+.ai-score-circle {
+  width: 66px; height: 66px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 800; border: 3px solid var(--accent);
+  color: var(--accent); background: var(--accent-dim);
+}
+.ai-pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 14px; }
+.ai-pill {
+  font-size: 12px; color: var(--txt-pri); background: var(--bg-high);
+  border: 1px solid var(--border); border-radius: 999px; padding: 5px 10px;
+}
+.ai-advice {
+  font-size: 13.5px; line-height: 1.5; color: var(--txt-sec);
+  background: var(--bg-high); border-left: 3px solid var(--accent);
+  padding: 10px 12px; border-radius: 6px; margin-bottom: 14px;
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ░░ ONBOARDING ░░ -->
+  <div id="screen-onboarding" class="screen active">
+    <div class="ob-logo">
+      <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+    </div>
+    <h1 class="ob-title">Park<span>Bul</span></h1>
+    <p class="ob-sub">Sokak park yeri bulmak artık çok kolay.<br>Gerçek zamanlı kalabalık bildirimleri.</p>
+    <div class="ob-features">
+      <div class="ob-feat">
+        <div class="ob-feat-icon">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        </div>
+        <div class="ob-feat-text">
+          <h4>GPS ile Otomatik Konum</h4>
+          <p>Bulunduğun yere en yakın boş yerleri bul</p>
+        </div>
+      </div>
+      <div class="ob-feat">
+        <div class="ob-feat-icon">
+          <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div class="ob-feat-text">
+          <h4>Topluluk Bildirimleri</h4>
+          <p>Kullanıcılar anlık doluluk bilgisi paylaşıyor</p>
+        </div>
+      </div>
+      <div class="ob-feat">
+        <div class="ob-feat-icon">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <div class="ob-feat-text">
+          <h4>Puan & Rozetler</h4>
+          <p>Katkıda bulunarak seviye atla, ödül kazan</p>
+        </div>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="startApp()">Başlayalım →</button>
+  </div>
+
+  <!-- ░░ MAP ░░ -->
+  <div id="screen-map" class="screen">
+    <div id="map" style="flex:1;position:relative;">
+      <div id="leaflet-map"></div>
+      <!-- Loading overlay -->
+      <div class="map-loading" id="map-loading">
+        <div class="spinner"></div>
+        <p>Konumunuz alınıyor…</p>
+      </div>
+      <!-- Header -->
+      <div class="map-header">
+        <div class="search-bar">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" placeholder="Semt, mahalle, sokak ara…" id="search-input" autocomplete="off" enterkeyhint="search">
+          <button class="search-clear" id="search-clear" onclick="clearSearch()" aria-label="Aramayı temizle">×</button>
+          <div class="search-results" id="search-results"></div>
+        </div>
+        <button class="map-btn" onclick="centerOnUser()" title="Konumuma git">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        </button>
+      </div>
+      <!-- Filtre çubuğu (v3) -->
+      <div class="filter-bar" id="filter-bar">
+        <button class="f-chip active" data-f="all" onclick="setFilter('all')">Tümü</button>
+        <button class="f-chip" data-f="available" onclick="setFilter('available')">🟢 Boş</button>
+        <button class="f-chip" data-f="free" onclick="setFilter('free')">🆓 Ücretsiz</button>
+        <button class="f-chip" data-f="covered" onclick="setFilter('covered')">🏢 Kapalı</button>
+        <button class="f-chip" data-f="ev" onclick="setFilter('ev')">⚡ EV Şarj</button>
+        <button class="f-chip" data-f="featured" onclick="setFilter('featured')">⭐ Onaylı</button>
+      </div>
+      <!-- OSM park katmanı -->
+      <button class="osm-btn on" id="osm-btn" onclick="toggleOsmLayer()" title="Sokak park haritası">P</button>
+      <button class="sat-btn" id="sat-btn" onclick="toggleSatellite()" title="Uydu görünümü">🛰️</button>
+      <button class="ai-btn" id="ai-btn" onclick="openSmartForecast()" title="Akıllı park tahmini">✨</button>
+      <div class="osm-legend" id="osm-legend">
+        <div class="lg-row"><span class="lg-line" style="border-color:#00E5A0"></span>Park serbest</div>
+        <div class="lg-row"><span class="lg-line" style="border-color:#4DA3FF"></span>Ücretli park</div>
+        <div class="lg-row"><span class="lg-line" style="border-color:#E24B4A;border-top-style:dashed"></span>Park yasak</div>
+        <div class="lg-status" id="osm-status">Yükleniyor…</div>
+      </div>
+      <!-- Park Halinde Banner (v2) -->
+      <div class="parked-banner" id="parked-banner">
+        <div class="pb-top">
+          <div class="pb-title">🚗 Aracın Park Halinde</div>
+          <div class="pb-timer" id="parked-timer">00:00:00</div>
+        </div>
+        <div class="pb-actions">
+          <button class="pb-btn pb-btn-walk" onclick="navigateToParkedCar()">📍 Aracıma Yürü</button>
+          <button class="pb-btn pb-btn-leave" onclick="promptLeaveParkedCar()">Çıkıyorum</button>
+        </div>
+      </div>
+      <!-- Park Et FAB (v2) -->
+      <button class="fab-park" id="fab-park" onclick="toggleParkHere()" title="Aracımı buraya park ettim">🚗</button>
+      <!-- FAB -->
+      <button class="fab-report" onclick="goTo('report')" title="Durum bildir">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <!-- Bottom sheet -->
+      <div class="map-sheet">
+        <div class="radius-pill" onclick="toggleRadiusPicker()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+          <span id="spot-count">0</span> yer — <span id="radius-label">200m</span> yarıçap ▾
+          <b id="demo-badge" style="display:none;color:#EF9F27;font-weight:600;white-space:nowrap;">· Demo veri</b>
+        </div>
+        <div class="offer-strip" id="offer-strip">
+          <span class="offer-badge" id="offer-badge">Fırsat</span>
+          <div class="offer-txt"><strong id="offer-biz"></strong><small id="offer-desc"></small></div>
+          <button class="offer-close" onclick="dismissOffer()" aria-label="Kapat">×</button>
+        </div>
+        <div class="spots-row" id="spots-row"></div>
+      </div>
+
+      <!-- Radius picker -->
+      <div class="rp-backdrop" id="rp-backdrop" onclick="closeRadiusPicker()"></div>
+      <div class="radius-picker" id="radius-picker">
+        <div class="rp-handle"></div>
+        <div class="rp-title">Arama Yarıçapı</div>
+        <div class="rp-opts">
+          <div class="rp-opt" data-r="100" onclick="setRadius(100)">
+            <div class="rp-val">100</div><div class="rp-lbl">metre</div>
+          </div>
+          <div class="rp-opt selected" data-r="200" onclick="setRadius(200)">
+            <div class="rp-val">200</div><div class="rp-lbl">metre</div>
+          </div>
+          <div class="rp-opt" data-r="500" onclick="setRadius(500)">
+            <div class="rp-val">500</div><div class="rp-lbl">metre</div>
+          </div>
+          <div class="rp-opt" data-r="1000" onclick="setRadius(1000)">
+            <div class="rp-val">1</div><div class="rp-lbl">km</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ░░ SPOT DETAIL ░░ -->
+  <div id="screen-detail" class="screen">
+    <div class="detail-header">
+      <button class="back-btn" onclick="goBack()">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <h2 id="detail-name">Park Yeri</h2>
+      <button class="save-btn" id="detail-save-btn" onclick="toggleCurrentSpotSave()" title="Favorilere kaydet">☆</button>
+    </div>
+    <div class="detail-body">
+      <div class="status-banner sb-unknown" id="detail-status-banner">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="detail-status-text">Bilinmiyor</span>
+      </div>
+      <div class="detail-card">
+        <h3>Bilgiler</h3>
+        <div class="info-row"><span class="lbl">Tür</span><span class="val" id="detail-type">—</span></div>
+        <div class="info-row"><span class="lbl">Kapasite</span><span class="val" id="detail-cap">—</span></div>
+        <div class="info-row"><span class="lbl">Mesafe</span><span class="val" id="detail-dist">—</span></div>
+        <div class="info-row"><span class="lbl">Ücret</span><span class="val" id="detail-price">—</span></div>
+        <div class="info-row"><span class="lbl">EV Şarj</span><span class="val" id="detail-ev">—</span></div>
+        <div class="info-row"><span class="lbl">Saatler</span><span class="val" id="detail-hours">—</span></div>
+        <div class="info-row"><span class="lbl">Son rapor</span><span class="val" id="detail-last">—</span></div>
+      </div>
+      <div class="quick-verify">
+        <button class="qv-btn yes" onclick="quickVerify('available')">👍 Hâlâ Boş (+5)</button>
+        <button class="qv-btn no" onclick="quickVerify('full')">👎 Doldu (+5)</button>
+      </div>
+      <div class="detail-card">
+        <h3>Saatlik Yoğunluk Tahmini</h3>
+        <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;">
+          <span id="density-label">Hesaplanıyor…</span>
+          <span id="density-pct" style="color:var(--accent)">—</span>
+        </div>
+        <div class="density-bar-bg"><div class="density-bar-fill" id="density-fill" style="width:0%;background:var(--accent);"></div></div>
+        <div class="density-note" id="density-note"></div>
+      </div>
+      <div class="detail-card">
+        <h3>Son Bildirimler</h3>
+        <div class="report-history" id="detail-history">
+          <p style="color:var(--txt-mut);font-size:13px;">Henüz bildirim yok</p>
+        </div>
+      </div>
+      <div class="detail-actions">
+        <button class="btn-nav-dir" id="detail-nav-btn" onclick="openDirections()">🧭 Yol Tarifi</button>
+        <button class="btn-report-full" id="detail-report-btn">Durum Bildir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ░░ REPORT ░░ -->
+  <div id="screen-report" class="screen">
+    <div class="report-header">
+      <button class="back-btn" onclick="goBack()">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <h2>Durum Bildir</h2>
+    </div>
+    <div class="report-body">
+      <div class="location-info">
+        <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span id="report-location-text">Konumunuz alınıyor…</span>
+      </div>
+      <div>
+        <p class="field-label">Park durumu nedir?</p>
+        <div class="status-grid">
+          <div class="status-opt" data-status="available" onclick="selectStatus(this)">
+            <div class="s-icon">🟢</div>
+            <div class="s-label">Boş</div>
+            <div class="s-desc">Hemen park edebilirsin</div>
+          </div>
+          <div class="status-opt" data-status="limited" onclick="selectStatus(this)">
+            <div class="s-icon">🟡</div>
+            <div class="s-label">Kısıtlı</div>
+            <div class="s-desc">1-2 yer kalmış</div>
+          </div>
+          <div class="status-opt" data-status="full" onclick="selectStatus(this)">
+            <div class="s-icon">🔴</div>
+            <div class="s-label">Dolu</div>
+            <div class="s-desc">Yer yok</div>
+          </div>
+          <div class="status-opt" data-status="just_left" onclick="selectStatus(this)">
+            <div class="s-icon">🚗</div>
+            <div class="s-label">Az Önce Açıldı</div>
+            <div class="s-desc">Biri yeni ayrıldı</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <p class="field-label">Tahmini kapasite?</p>
+        <div class="cap-opts">
+          <div class="cap-opt" data-cap="1-2" onclick="selectCap(this)">1-2 araç</div>
+          <div class="cap-opt" data-cap="3-5" onclick="selectCap(this)">3-5 araç</div>
+          <div class="cap-opt" data-cap="5+" onclick="selectCap(this)">5+ araç</div>
+          <div class="cap-opt" data-cap="bilinmiyor" onclick="selectCap(this)">Bilmiyorum</div>
+        </div>
+      </div>
+      <div>
+        <p class="field-label">Not ekle (opsiyonel)</p>
+        <textarea class="note-input" rows="3" placeholder="Ör: Sağ taraf dolu, sol açık…" id="report-note"></textarea>
+      </div>
+      <button class="btn-primary" id="submit-btn" onclick="submitReport()">Bildir (+10 Puan)</button>
+    </div>
+  </div>
+
+  <!-- ░░ SAVED ░░ -->
+  <div id="screen-saved" class="screen">
+    <div class="screen-header">
+      <h1>Kaydedilenler</h1>
+      <p>Favori park yerleriniz</p>
+    </div>
+    <div id="saved-content"></div>
+  </div>
+
+  <!-- ░░ PROFILE ░░ -->
+  <div id="screen-profile" class="screen">
+    <div class="profile-hero">
+      <div class="avatar" id="avatar-initials">F</div>
+      <div class="profile-name" id="profile-name-display">ParkBul Kullanıcısı</div>
+      <div class="profile-level">⭐ Seviye 1 — Çaylak Şoför</div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="s-val" id="stat-reports">0</div><div class="s-lbl">Bildirim</div></div>
+      <div class="stat-box"><div class="s-val" id="stat-points">0</div><div class="s-lbl">Puan</div></div>
+      <div class="stat-box"><div class="s-val" id="stat-streak">0</div><div class="s-lbl">Gün Serisi</div></div>
+    </div>
+    <div class="badges-section">
+      <div class="section-title">Rozetler</div>
+      <div class="badges-row" id="badges-row"></div>
+    </div>
+    <div class="pro-banner" onclick="openProSheet()">
+      <span style="font-size:26px;">⚡</span>
+      <div>
+        <h4>ParkBul Pro</h4>
+        <p id="pro-status-sub">Sınırsız sıcak yer, canlı alarm &amp; reklamsız harita</p>
+      </div>
+      <span class="pro-pill" id="pro-pill">İncele</span>
+    </div>
+    <div class="menu-list">
+      <div class="menu-item" onclick="openProSheet()">
+        <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span>ParkBul Pro &amp; Sıcak Yer Kredisi</span>
+        <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="menu-item" onclick="shareApp()">
+        <svg viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+        <span>Uygulamayı Paylaş</span>
+        <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="menu-item" onclick="goTo('map'); setTimeout(startTour, 400);">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <span>Uygulamayı Tanı</span>
+        <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="menu-item" onclick="window.open('privacy-policy.html', '_blank', 'noopener')">
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Gizlilik Politikası (KVKK)</span>
+        <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="menu-item" onclick="window.open('terms.html', '_blank', 'noopener')">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>Kullanım Koşulları</span>
+        <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="menu-item" onclick="resetAllUserData()">
+        <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        <span style="color:var(--danger);">Yerel Verilerimi Sıfırla</span>
+        <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="menu-item" onclick="showToast('ParkBul v3.6 · Play Store Sürümü', 'success')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>Hakkında (v3.6)</span>
+        <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ░░ BOTTOM NAV ░░ -->
+  <nav id="bottom-nav">
+    <button class="nav-item active" data-tab="map" onclick="goTo('map')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+      Harita
+    </button>
+    <button class="nav-item" data-tab="report" onclick="goTo('report')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Bildir
+    </button>
+    <button class="nav-item" data-tab="saved" onclick="goTo('saved')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      Kaydedilenler
+    </button>
+    <button class="nav-item" data-tab="profile" onclick="goTo('profile')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Profil
+    </button>
+  </nav>
+
+  <div id="toast"></div>
+
+  <!-- ░░ TOUR OVERLAY ░░ -->
+  <div id="tour-overlay">
+    <div class="tour-backdrop" id="tour-backdrop" style="display:none"></div>
+    <div class="tour-highlight" id="tour-highlight"></div>
+    <div class="tour-card" id="tour-card">
+      <div class="tour-step-dots" id="tour-dots"></div>
+      <h3 id="tour-title"></h3>
+      <p id="tour-desc"></p>
+      <div class="tour-actions">
+        <button class="tour-btn-next" id="tour-next-btn" onclick="tourNext()">Devam →</button>
+        <button class="tour-btn-skip" onclick="tourEnd()">Geç</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ░░ YER BOŞALDI SHEET ░░ -->
+  <div class="rp-backdrop" id="vacate-backdrop" onclick="closeVacateSheet()"></div>
+  <div class="radius-picker" id="vacate-sheet" style="padding-bottom:40px;">
+    <div class="rp-handle"></div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+      <span style="font-size:28px;">🚗</span>
+      <div>
+        <div class="rp-title" style="margin-bottom:2px;">Yerinizi boşaltıyor musunuz?</div>
+        <div style="font-size:13px;color:var(--txt-sec);">Diğer sürücülere yardım edin</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:20px;">
+      <button onclick="submitVacate(true)" style="flex:1;padding:14px;background:var(--accent);color:#000;font-weight:700;font-size:14px;border:none;border-radius:var(--r);cursor:pointer;">
+        ✅ Paylaş (+15 Puan)
+      </button>
+      <button onclick="submitVacate(false)" style="padding:14px 14px;background:var(--bg-high);color:var(--txt-sec);font-size:14px;border:1px solid var(--border);border-radius:var(--r);cursor:pointer;">
+        Sadece Bitir
+      </button>
+    </div>
+  </div>
+
+  <!-- ░░ PARK ET AYAR SHEET (v3) ░░ -->
+  <div class="rp-backdrop" id="park-setup-backdrop" onclick="closeParkSetup()"></div>
+  <div class="radius-picker" id="park-setup-sheet" style="padding-bottom:36px;">
+    <div class="rp-handle"></div>
+    <div class="rp-title">🚗 Aracımı Buraya Park Ettim</div>
+    <input class="sheet-input" id="park-note-input" type="text" maxlength="80" placeholder="Kat / sokak notu (ör. B2 Katı veya 1482 Sk. köşe)">
+    <div style="font-size:12px;color:var(--txt-sec);margin-bottom:8px;">Park süresi alarmı (opsiyonel)</div>
+    <div class="alarm-opts" id="alarm-opts">
+      <button class="alarm-opt selected" data-min="0" onclick="selectAlarm(this)">Yok</button>
+      <button class="alarm-opt" data-min="30" onclick="selectAlarm(this)">30 dk</button>
+      <button class="alarm-opt" data-min="60" onclick="selectAlarm(this)">1 saat</button>
+      <button class="alarm-opt" data-min="120" onclick="selectAlarm(this)">2 saat</button>
+      <button class="alarm-opt" data-min="180" onclick="selectAlarm(this)">3 saat</button>
+    </div>
+    <button class="btn-primary" onclick="confirmParkHere()">Park Konumunu Kaydet</button>
+  </div>
+
+  <!-- ░░ PARKBUL PRO SHEET (v3) ░░ -->
+  <div class="rp-backdrop" id="pro-backdrop" onclick="closeProSheet()"></div>
+  <div class="radius-picker" id="pro-sheet" style="padding-bottom:36px;">
+    <div class="rp-handle"></div>
+    <div class="rp-title">⚡ ParkBul Pro</div>
+    <div class="pro-perk">🔥 <span>Son 10 dakikada boşalan <b>Sıcak Yerlere</b> sınırsız erişim</span></div>
+    <div class="pro-perk">🔔 <span>Seçtiğin semtte yer açılınca anında bildirim</span></div>
+    <div class="pro-perk">📊 <span>Gelişmiş saatlik doluluk tahmini ve alternatif rota</span></div>
+    <div class="pro-perk">🚫 <span>Sponsorlu kartlar olmadan sade harita deneyimi</span></div>
+    <div style="margin:14px 0;font-size:12px;color:var(--txt-sec);" id="pro-credit-info"></div>
+    <button class="btn-primary" id="btn-watch-ad" onclick="watchRewardedAd()" style="background:var(--bg-high);color:var(--accent);border:1px solid var(--accent);margin-bottom:10px;">🎬 Kısa Video İzle (+3 Sıcak Yer &amp; +15 Puan)</button>
+    <button class="btn-primary" onclick="activateProDemo()">Yakında Google Play'de · 69 ₺/ay</button>
+  </div>
+
+  <!-- ░░ AKILLI PARK TAHMİNİ SHEET (v3.6) ░░ -->
+  <div class="rp-backdrop" id="ai-backdrop" onclick="closeSmartForecast()"></div>
+  <div class="radius-picker" id="ai-sheet">
+    <div class="rp-handle"></div>
+    <div class="rp-title">✨ Akıllı Park Tahmini (300m Çevre)</div>
+    <div id="ai-loading" style="padding:18px 0;text-align:center;color:var(--txt-sec);font-size:13.5px;">
+      Çevre yoğunluğu ve saat analizi yapılıyor…
+    </div>
+    <div id="ai-content" style="display:none;">
+      <div class="ai-score-row">
+        <div class="ai-score-circle" id="ai-chance-circle">%—</div>
+        <div>
+          <div style="font-size:16px;font-weight:700;" id="ai-verdict">—</div>
+          <div style="font-size:12.5px;color:var(--txt-sec);margin-top:2px;" id="ai-sub">—</div>
+        </div>
+      </div>
+      <div class="ai-pills" id="ai-pills"></div>
+      <div class="ai-advice" id="ai-advice"></div>
+      <button class="btn-primary" onclick="closeSmartForecast()">Haritaya Dön</button>
+    </div>
+  </div>
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+<!-- Supabase JS -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+
+<script>
+// ─── CONFIG ─────────────────────────────────────────
+const SUPABASE_URL = 'https://qmsgfmjdqmnwuhopymua.supabase.co';
+// Publishable key: tarayıcıda durması güvenli, sadece RLS kurallarının izin verdiğini yapabilir
+const SUPABASE_KEY = 'sb_publishable_5TVmTpyj6rbHUL84L5p2Hw_SVcqt13v';
+let RADIUS_M = 200; // Varsayılan 200m
+
+// ─── STATE ───────────────────────────────────────────
+let supabase_client = null;
+let leafletMap = null;
+let userLat = null, userLng = null;
+let userMarker = null;
+let radiusCircle = null;
+let spotMarkers = [];
+let allSpots = [];
+let savedSpots = JSON.parse(localStorage.getItem('pb_saved') || '[]');
+let userStats  = JSON.parse(localStorage.getItem('pb_stats')  || '{"reports":0,"points":0,"streak":0}');
+let currentScreen = 'onboarding';
+let prevScreen = 'map';
+let selectedSpot = null;
+let selectedStatus = null;
+let selectedCap = null;
+let reportSpotId = null;
+let mapInitialized = false;
+
+// ─── INIT ────────────────────────────────────────────
+function initSupabase() {
+  try {
+    // Try both bundle formats (CDN may vary)
+    if (window.supabase && window.supabase.createClient) {
+      supabase_client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    } else if (window.Supabase) {
+      supabase_client = window.Supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    }
+    if (supabase_client) console.log('Supabase istemcisi hazır');
+    else console.error('Supabase kütüphanesi yüklenemedi, demo veri kullanılacak');
+  } catch(e) {
+    console.warn('Supabase başlatılamadı, offline mod:', e);
+  }
+}
+
+function startApp() {
+  localStorage.setItem('pb_onboarded', '1');
+  goTo('map');
+  setTimeout(() => {
+    initMap();
+    // Harita yüklendikten sonra turu başlat
+    setTimeout(() => {
+      if (!localStorage.getItem('pb_tour_done')) startTour();
+    }, 2000);
+  }, 100);
+}
+
+// ─── NAVIGATION ──────────────────────────────────────
+function goTo(screen) {
+  if (screen === currentScreen && screen !== 'map') return;
+  prevScreen = currentScreen;
+
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelector(`#screen-${screen}`).classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const navBtn = document.querySelector(`.nav-item[data-tab="${screen}"]`);
+  if (navBtn) navBtn.classList.add('active');
+
+  currentScreen = screen;
+  document.getElementById('bottom-nav').style.display = screen === 'onboarding' ? 'none' : 'flex';
+
+  // Screen-specific init
+  if (screen === 'map' && !mapInitialized) { setTimeout(initMap, 100); }
+  if (screen === 'saved') renderSaved();
+  if (screen === 'profile') renderProfile();
+  if (screen === 'report') initReport();
+}
+
+function goBack() {
+  goTo(prevScreen === currentScreen ? 'map' : prevScreen);
+}
+
+// ─── MAP ─────────────────────────────────────────────
+function initMap() {
+  if (mapInitialized) return;
+  mapInitialized = true;
+
+  leafletMap = L.map('leaflet-map', {
+    zoomControl: false,
+    attributionControl: true
+  }).setView([38.4192, 27.1287], 15);
+
+  baseTileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap',
+    maxZoom: 19
+  }).addTo(leafletMap);
+
+  // Fix map size
+  setTimeout(() => leafletMap.invalidateSize(), 200);
+
+  getLocation();
+  renderParkedState();
+}
+
+function getLocation() {
+  if (!navigator.geolocation) {
+    // Fallback: İzmir Alsancak
+    setUserLocation(38.4298, 27.1408);
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => setUserLocation(pos.coords.latitude, pos.coords.longitude),
+    err => {
+      console.warn('Konum alınamadı:', err.message);
+      // Fallback İzmir
+      setUserLocation(38.4298, 27.1408);
+      showToast('📍 Konum alınamadı, İzmir merkez gösteriliyor', 'error');
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
+function setUserLocation(lat, lng) {
+  userLat = lat;
+  userLng = lng;
+
+  // Hide loading
+  const loading = document.getElementById('map-loading');
+  if (loading) loading.style.display = 'none';
+
+  // Center map
+  leafletMap.setView([lat, lng], 16);
+
+  // User marker
+  if (userMarker) leafletMap.removeLayer(userMarker);
+  userMarker = L.marker([lat, lng], {
+    icon: L.divIcon({ className: '', html: '<div class="user-marker"></div>', iconSize: [16,16], iconAnchor: [8,8] })
+  }).addTo(leafletMap);
+
+  // Radius circle
+  if (radiusCircle) leafletMap.removeLayer(radiusCircle);
+  radiusCircle = L.circle([lat, lng], {
+    radius: RADIUS_M,
+    color: '#00E5A0',
+    fillColor: '#00E5A0',
+    fillOpacity: 0.05,
+    weight: 1.5,
+    dashArray: '6 4'
+  }).addTo(leafletMap);
+
+  // Update report screen
+  document.getElementById('report-location-text').textContent =
+    `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+
+  // Load spots
+  loadNearbySpots();
+}
+
+function centerOnUser() {
+  if (searchLat != null) { clearSearch(); return; }
+  if (userLat) leafletMap.setView([userLat, userLng], 16);
+  else getLocation();
+}
+
+// ─── OSM SOKAK PARK KATMANI (Overpass API) ──────────
+// OSM etiketleri: parking:left/right/both (yeni şema) ve parking:lane:* (eski şema)
+const OVERPASS_URLS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter'
+];
+let osmLayer = null, osmVisible = true, osmTimer = null, osmCacheKey = null;
+
+function toggleOsmLayer() {
+  osmVisible = !osmVisible;
+  document.getElementById('osm-btn').classList.toggle('on', osmVisible);
+  document.getElementById('osm-legend').classList.toggle('show', osmVisible);
+  if (!osmLayer) return;
+  if (osmVisible) osmLayer.addTo(leafletMap); else leafletMap.removeLayer(osmLayer);
+}
+
+function setOsmStatus(t) { document.getElementById('osm-status').textContent = t; }
+
+function loadOsmParking(lat, lng) {
+  if (lat == null || !leafletMap) return;
+  const r = Math.min(Math.max(RADIUS_M + 100, 300), 1100);
+  const key = `${lat.toFixed(4)},${lng.toFixed(4)},${r}`;
+  if (key === osmCacheKey) return;
+  clearTimeout(osmTimer);
+  osmTimer = setTimeout(() => fetchOsmParking(lat, lng, r, key), 400);
+}
+
+async function fetchOsmParking(lat, lng, r, key) {
+  setOsmStatus('Sokak park bilgisi yükleniyor…');
+  const a = `(around:${r},${lat},${lng})`;
+  const q = `[out:json][timeout:20];(
+    way${a}["highway"]["parking:left"];  way${a}["highway"]["parking:right"];  way${a}["highway"]["parking:both"];
+    way${a}["highway"]["parking:lane:left"]; way${a}["highway"]["parking:lane:right"]; way${a}["highway"]["parking:lane:both"];
+    nwr${a}["amenity"="parking"];
+  );out center geom;`; // meta: son düzenleme tarihini de getirir
+  let data = null;
+  for (const url of OVERPASS_URLS) {
+    // Ücretsiz OSM sunucuları bazen cevap vermiyor: 12 sn sonra vazgeçip diğerini dene
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15000);
+    try {
+      const res = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctrl.signal });
+      if (res.ok) { data = await res.json(); break; }
+      console.warn('Overpass HTTP', res.status, url);
+    } catch (e) { console.warn('Overpass hatası:', url, e.name === 'AbortError' ? 'zaman aşımı' : e); }
+    finally { clearTimeout(timer); }
+  }
+  if (!data) {
+    setOsmStatus('OSM sunucuları şu an yoğun. Tekrar denemek için dokunun.');
+    document.getElementById('osm-status').onclick = () => {
+      document.getElementById('osm-status').onclick = null;
+      fetchOsmParking(lat, lng, r, key);
+    };
+    return;
+  }
+  osmCacheKey = key;
+  renderOsmParking(data.elements || []);
+}
+
+// Bir sokağın bir tarafı için: 'free' | 'paid' | 'no' | null (bilgi yok)
+function sideStatus(t, side) {
+  const v = t[`parking:${side}`] ?? t['parking:both'] ?? t[`parking:lane:${side}`] ?? t['parking:lane:both'];
+  if (!v || v === 'separate') return null;
+  const restr = t[`parking:${side}:restriction`] ?? t['parking:both:restriction']
+             ?? t[`parking:condition:${side}`] ?? t['parking:condition:both'];
+  if (['no','no_parking','no_stopping','fire_lane'].includes(v)) return 'no';
+  if (['no_parking','no_stopping'].includes(restr)) return 'no';
+  const fee = t[`parking:${side}:fee`] ?? t['parking:both:fee'];
+  if (fee === 'yes' || ['ticket','disc','paid'].includes(restr)) return 'paid';
+  return 'free';
+}
+
+// Çizgiyi yolun sağına/soluna metre cinsinden kaydır
+function offsetLine(pts, meters) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const p0 = pts[Math.max(i - 1, 0)], p1 = pts[Math.min(i + 1, pts.length - 1)];
+    const k = Math.cos(pts[i].lat * Math.PI / 180);
+    let dx = (p1.lon - p0.lon) * k, dy = p1.lat - p0.lat;
+    const len = Math.hypot(dx, dy) || 1;
+    dx /= len; dy /= len;
+    // sağ taraf normali: (dy, -dx)
+    const m = meters / 111320;
+    out.push([pts[i].lat + (-dx) * m, pts[i].lon + (dy * m) / k]);
+  }
+  return out;
+}
+
+const OSM_STYLE = {
+  free: { color: '#00E5A0', weight: 5, opacity: .9 },
+  paid: { color: '#4DA3FF', weight: 5, opacity: .9 },
+  no:   { color: '#E24B4A', weight: 4, opacity: .85, dashArray: '6 6' }
+};
+const OSM_LABEL = { free: 'Park serbest', paid: 'Ücretli park', no: 'Park yasak' };
+const TR_MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+
+// "Son güncelleme: Mart 2022" + 3 yıldan eskiyse uyarı
+function osmFreshness(ts) {
+  if (!ts) return '<span style="color:#888">Son güncelleme tarihi bilinmiyor</span>';
+  const d = new Date(ts);
+  if (isNaN(d)) return '';
+  const years = (Date.now() - d.getTime()) / (365.25 * 864e5);
+  const txt = `Son güncelleme: ${TR_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  return years > 3
+    ? `<span style="color:#EF9F27">${txt} · eski olabilir</span>`
+    : `<span style="color:#888">${txt}</span>`;
+}
+function osmFooter(el) {
+  return `<br>${osmFreshness(el.timestamp)}<br><span style="color:#888">Kaynak: OpenStreetMap</span>`;
+}
+
+let dbSpots = [];
+let osmSpots = [];
+
+function mergeAndRenderSpots() {
+  const qLat = searchLat ?? userLat;
+  const qLng = searchLng ?? userLng;
+  const merged = [...dbSpots];
+  osmSpots.forEach(os => {
+    const dist = (qLat != null) ? haversine(qLat, qLng, os.lat, os.lng) : os.distance_m;
+    if (dist > RADIUS_M) return;
+    const dup = merged.some(m => haversine(m.lat, m.lng, os.lat, os.lng) < 40);
+    if (!dup) merged.push({ ...os, distance_m: dist });
+  });
+  merged.sort((a, b) => (b.is_featured ? 1 : 0) - (a.is_featured ? 1 : 0) || (a.distance_m - b.distance_m));
+  allSpots = merged;
+  renderSpots();
+}
+
+function renderOsmParking(elements) {
+  if (osmLayer) leafletMap.removeLayer(osmLayer);
+  osmLayer = L.layerGroup();
+  osmSpots = [];
+  let streets = 0, lots = 0;
+
+  elements.forEach(el => {
+    const t = el.tags || {};
+    if (t.amenity === 'parking') {
+      let lat = el.lat, lon = el.lon;
+      if (lat == null && el.center) { lat = el.center.lat; lon = el.center.lon; }
+      if (lat == null && el.bounds) { lat = (el.bounds.minlat + el.bounds.maxlat) / 2; lon = (el.bounds.minlon + el.bounds.maxlon) / 2; }
+      if (lat == null && el.geometry && el.geometry.length) {
+        const g = el.geometry.filter(p => p && p.lat != null);
+        if (g.length) { lat = g.reduce((s,p)=>s+p.lat,0)/g.length; lon = g.reduce((s,p)=>s+p.lon,0)/g.length; }
+      }
+      if (lat == null && el.members) {
+        const g = el.members.flatMap(m => m.geometry || []).filter(p => p && p.lat != null);
+        if (g.length) { lat = g.reduce((s,p)=>s+p.lat,0)/g.length; lon = g.reduce((s,p)=>s+p.lon,0)/g.length; }
+      }
+      if (lat == null) return;
+      lots++;
+      const info = [t.name ? `<b>${escapeHtml(t.name)}</b>` : '<b>Otopark</b>',
+        t.parking === 'street_side' ? 'Yol kenarı park alanı' : null,
+        t.fee === 'yes' ? 'Ücretli' : t.fee === 'no' ? 'Ücretsiz' : null,
+        t.capacity ? `Kapasite: ${escapeHtml(t.capacity)}` : null,
+        t.opening_hours ? `Saatler: ${escapeHtml(t.opening_hours)}` : null
+      ].filter(Boolean).join('<br>');
+      const qLat = searchLat ?? userLat;
+      const qLng = searchLng ?? userLng;
+      const spotType = t.parking === 'multi-storey' || t.parking === 'underground' ? 'covered'
+                     : t.parking === 'street_side' ? 'street' : 'open_lot';
+      osmSpots.push({
+        id: 'osm_' + el.id,
+        name: t.name || (spotType === 'covered' ? 'Kapalı Otopark' : spotType === 'street' ? 'Yol Kenarı Park' : 'Açık Otopark'),
+        type: spotType, lat: lat, lng: lon,
+        price: t.fee === 'yes' ? 50 : null,
+        capacity: t.capacity ? parseInt(t.capacity, 10) || null : null,
+        source: 'osm', has_ev: t.charging_station === 'yes', is_featured: false,
+        opening_hours: t.opening_hours || null, status: 'unknown',
+        distance_m: (qLat != null) ? haversine(qLat, qLng, lat, lon) : 0
+      });
+      L.marker([lat, lon], { icon: L.divIcon({ className: '', html: '<div class="osm-p">P</div>', iconSize: [22,22], iconAnchor: [11,11] }) })
+        .bindPopup(info + osmFooter(el)).addTo(osmLayer);
+      return;
+    }
+    if (!el.geometry || el.geometry.length < 2) return;
+    let drew = false;
+    [['right', 4], ['left', -4]].forEach(([side, off]) => {
+      const st = sideStatus(t, side);
+      if (!st) return;
+      drew = true;
+      const name = t.name ? escapeHtml(t.name) : 'İsimsiz sokak';
+      L.polyline(offsetLine(el.geometry, off), OSM_STYLE[st])
+        .bindPopup(`<b>${name}</b><br>${side === 'right' ? 'Sağ' : 'Sol'} taraf: ${OSM_LABEL[st]}${osmFooter(el)}`)
+        .addTo(osmLayer);
+    });
+    if (drew) streets++;
+  });
+
+  if (osmVisible) osmLayer.addTo(leafletMap);
+  if (!streets && !lots) setOsmStatus('Bu bölge için OSM\'de sokak park bilgisi henüz yok.');
+  else setOsmStatus(`${streets} sokakta park bilgisi` + (lots ? `, ${lots} otopark` : ''));
+  if (!usingDemo) mergeAndRenderSpots();
+}
+
+// ─── SEARCH (OpenStreetMap Nominatim) ────────────────
+let searchLat = null, searchLng = null, searchMarker = null;
+let searchTimer = null, searchResults = [];
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function initSearch() {
+  const input = document.getElementById('search-input');
+  input.addEventListener('input', () => {
+    const q = input.value.trim();
+    document.getElementById('search-clear').classList.toggle('show', q.length > 0);
+    clearTimeout(searchTimer);
+    if (q.length < 3) { hideResults(); return; }
+    searchTimer = setTimeout(() => runSearch(q), 600); // Nominatim: saniyede max 1 istek
+  });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      clearTimeout(searchTimer);
+      if (searchResults.length) pickResult(0);
+      else if (input.value.trim().length >= 2) runSearch(input.value.trim(), true);
+    }
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.search-bar')) hideResults();
+  });
+}
+
+async function runSearch(q, autoPick = false) {
+  const box = document.getElementById('search-results');
+  box.innerHTML = '<div class="sr-empty">Aranıyor…</div>';
+  box.classList.add('show');
+  let url = 'https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5'
+          + '&countrycodes=tr&accept-language=tr&q=' + encodeURIComponent(q);
+  if (userLat != null) {
+    // Kullanıcının çevresindeki sonuçları öne al (sınırlamadan)
+    url += `&viewbox=${userLng-0.4},${userLat+0.4},${userLng+0.4},${userLat-0.4}`;
+  }
+  try {
+    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    searchResults = await res.json();
+    if (!searchResults.length) {
+      box.innerHTML = '<div class="sr-empty">Sonuç bulunamadı. Semt veya sokak adını farklı yazmayı deneyin.</div>';
+      return;
+    }
+    if (autoPick) { pickResult(0); return; }
+    box.innerHTML = searchResults.map((r, i) => {
+      const a = r.address || {};
+      const main = r.name || a.road || a.suburb || a.neighbourhood || r.display_name.split(',')[0];
+      const sub = [a.suburb || a.neighbourhood, a.town || a.city_district, a.city || a.province || a.state]
+                    .filter(Boolean).filter(x => x !== main).join(', ');
+      return `<div class="sr-item" onclick="pickResult(${i})">
+        <div class="sr-main">${escapeHtml(main)}</div>
+        <div class="sr-sub">${escapeHtml(sub || r.display_name)}</div>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    console.warn('Arama hatası:', e);
+    box.innerHTML = '<div class="sr-empty">Arama yapılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.</div>';
+  }
+}
+
+function pickResult(i) {
+  const r = searchResults[i];
+  if (!r) return;
+  searchLat = parseFloat(r.lat);
+  searchLng = parseFloat(r.lon);
+  const input = document.getElementById('search-input');
+  input.value = r.name || r.display_name.split(',')[0];
+  input.blur();
+  hideResults();
+
+  leafletMap.setView([searchLat, searchLng], 16);
+  if (searchMarker) leafletMap.removeLayer(searchMarker);
+  searchMarker = L.marker([searchLat, searchLng], {
+    icon: L.divIcon({ className: '', html: '<div class="search-pin"></div>', iconSize: [18,18], iconAnchor: [9,9] })
+  }).addTo(leafletMap);
+
+  if (radiusCircle) radiusCircle.setLatLng([searchLat, searchLng]);
+  else radiusCircle = L.circle([searchLat, searchLng], {
+    radius: RADIUS_M, color: '#00E5A0', fillColor: '#00E5A0', fillOpacity: 0.05, weight: 1.5, dashArray: '6 4'
+  }).addTo(leafletMap);
+
+  loadNearbySpots();
+}
+
+function hideResults() {
+  document.getElementById('search-results').classList.remove('show');
+}
+
+function clearSearch() {
+  searchLat = searchLng = null;
+  searchResults = [];
+  document.getElementById('search-input').value = '';
+  document.getElementById('search-clear').classList.remove('show');
+  hideResults();
+  if (searchMarker) { leafletMap.removeLayer(searchMarker); searchMarker = null; }
+  if (userLat != null) {
+    if (radiusCircle) radiusCircle.setLatLng([userLat, userLng]);
+    leafletMap.setView([userLat, userLng], 16);
+  }
+  loadNearbySpots();
+}
+
+// ─── SPOTS ───────────────────────────────────────────
+async function loadNearbySpots() {
+  const qLat = searchLat ?? userLat;
+  const qLng = searchLng ?? userLng;
+  loadOsmParking(qLat, qLng);
+  if (!supabase_client || qLat == null) {
+    loadMockSpots();
+    return;
+  }
+  try {
+    const { data, error } = await supabase_client.rpc('nearby_spots', {
+      user_lat: qLat, user_lng: qLng, radius_m: RADIUS_M
+    });
+    if (error) throw error;
+    usingDemo = false;
+    dbSpots = data || [];
+    mergeAndRenderSpots();
+  } catch (e) {
+    console.error('nearby_spots hatası:', e && (e.message || e));
+    // Yedek: fonksiyon çalışmazsa tabloyu doğrudan oku, mesafeyi tarayıcıda hesapla
+    try {
+      const { data: rows, error: e2 } = await supabase_client.from('parking_spots').select('*').limit(500);
+      if (e2) throw e2;
+      usingDemo = false;
+      dbSpots = (rows || [])
+        .map(s => ({ ...s, status: 'unknown', distance_m: haversine(qLat, qLng, s.lat, s.lng) }))
+        .filter(s => s.distance_m <= RADIUS_M)
+        .sort((a, b) => a.distance_m - b.distance_m);
+      mergeAndRenderSpots();
+    } catch (e3) {
+      console.error('Supabase tablosu da okunamadı, demo veri kullanılıyor:', e3 && (e3.message || e3));
+      loadMockSpots();
+    }
+  }
+}
+
+function haversine(lat1, lng1, lat2, lng2) {
+  const R = 6371000, toR = Math.PI / 180;
+  const dLat = (lat2 - lat1) * toR, dLng = (lng2 - lng1) * toR;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*toR) * Math.cos(lat2*toR) * Math.sin(dLng/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+let usingDemo = false;
+function loadMockSpots() {
+  usingDemo = true;
+  allSpots = [
+    { id:'m1', name:'Alsancak Kordon Sokak', type:'street', lat:38.4298, lng:27.1408, status:'just_left', reported_at: new Date(Date.now()-180000).toISOString(), distance_m:45, capacity:6, price:null, has_ev:false, is_featured:false },
+    { id:'m2', name:'Kıbrıs Şehitleri Kaldırım', type:'street', lat:38.4267, lng:27.1432, status:'limited', distance_m:88, capacity:4, price:null, has_ev:false, is_featured:false },
+    { id:'m3', name:'İZELMAN Alsancak Çok Katlı', type:'covered', lat:38.4312, lng:27.1445, status:'available', distance_m:120, capacity:180, price:70, has_ev:true, is_featured:true, opening_hours:'00:00 - 24:00' },
+    { id:'m4', name:'Çankaya Sokak Kenarı', type:'street', lat:38.4183, lng:27.1265, status:'available', distance_m:210, capacity:4, price:null, has_ev:false, is_featured:false },
+    { id:'m5', name:'Kültürpark Açık Otopark', type:'open_lot', lat:38.4301, lng:27.1389, status:'available', distance_m:260, capacity:60, price:60, has_ev:true, is_featured:false, opening_hours:'07:00 - 23:00' },
+  ];
+  renderSpots();
+}
+
+let filteredSpots = [];
+function renderSpots() {
+  spotMarkers.forEach(m => leafletMap.removeLayer(m));
+  spotMarkers = [];
+  filteredSpots = getFilteredSpots();
+
+  document.getElementById('spot-count').textContent = filteredSpots.length;
+  document.getElementById('demo-badge').style.display = usingDemo ? 'inline' : 'none';
+
+  filteredSpots.forEach(spot => {
+    const st = spot.status === 'just_left' ? 'available' : (spot.status || 'unknown');
+    const cls = `marker-${st}`;
+    const marker = L.marker([spot.lat, spot.lng], {
+      icon: L.divIcon({
+        className: '',
+        html: `<div class="custom-marker ${cls}"></div>`,
+        iconSize: [32,32],
+        iconAnchor: [16,32]
+      })
+    }).addTo(leafletMap);
+    marker.on('click', () => openSpotWithCreditCheck(spot));
+    spotMarkers.push(marker);
+  });
+
+  const row = document.getElementById('spots-row');
+  if (!filteredSpots.length) {
+    row.innerHTML = `<div class="mini-card" style="width:100%" onclick="${RADIUS_M < 1000 ? 'setRadius(1000)' : "goTo('report')"}"><div class="mini-card-name">${RADIUS_M < 1000 ? 'Bu yarıçapta kayıtlı yer yok' : 'Burada henüz bildirim yok'}</div><div class="mini-card-meta"><span class="meta-tag accent">${RADIUS_M < 1000 ? '1 km yarıçapa genişlet →' : '+ İlk bildirimi sen ekle'}</span></div></div>`;
+  } else {
+    row.innerHTML = filteredSpots.slice(0, 12).map((s, idx) => {
+      const hot = isHotSpot(s);
+      const cls = hot ? 'hot' : (s.is_featured ? 'featured' : '');
+      return `
+      <div class="mini-card ${cls}" onclick="openSpotByIndex(${idx})">
+        <div class="mini-card-top">
+          <div class="mini-card-name">${escapeHtml(s.name)}</div>
+          <div class="status-dot dot-${s.status === 'just_left' ? 'available' : (s.status || 'unknown')}"></div>
+        </div>
+        <div class="mini-card-meta">
+          ${hot ? '<span class="meta-tag hot">🔥 Sıcak</span>' : ''}
+          ${s.is_featured ? '<span class="meta-tag feat">⭐ Onaylı</span>' : ''}
+          ${s.has_ev ? '<span class="meta-tag ev">⚡ EV</span>' : ''}
+          <span class="meta-tag">${s.distance_m < 1000 ? Math.round(s.distance_m)+'m' : (s.distance_m/1000).toFixed(1)+'km'}</span>
+          ${!s.price ? '<span class="meta-tag accent">Ücretsiz</span>' : `<span class="meta-tag">${s.price}₺</span>`}
+        </div>
+      </div>`;
+    }).join('');
+  }
+  loadLocalOffer(userLat, userLng);
+}
+
+function openSpotWithCreditCheck(spot) {
+  if (isHotSpot(spot) && !canViewHotSpot()) {
+    showToast('🔥 Sıcak yer için ayrılırken yer paylaş (+15 puan) veya Pro aç!', 'error');
+    openProSheet();
+    return;
+  }
+  openSpotDetail(spot);
+}
+
+function typeLabel(t) {
+  return { street:'Sokak', covered:'Kapalı', open_lot:'Açık Alan' }[t] || t || '—';
+}
+
+// ─── SPOT DETAIL ─────────────────────────────────────
+async function openSpotDetail(spot) {
+  selectedSpot = spot;
+  reportSpotId = spot.id;
+  prevScreen = currentScreen;
+  goTo('detail');
+
+  document.getElementById('detail-name').textContent = spot.name;
+  document.getElementById('detail-type').textContent = typeLabel(spot.type);
+  document.getElementById('detail-cap').textContent = (spot.source === 'user' && spot.type === 'street') ? 'Belirtilmedi (Sokak)' : (spot.capacity ? spot.capacity + ' araç' : 'Belirtilmedi');
+  document.getElementById('detail-dist').textContent = spot.distance_m < 1000
+    ? Math.round(spot.distance_m) + ' m' : (spot.distance_m/1000).toFixed(1) + ' km';
+  document.getElementById('detail-price').textContent = spot.price ? spot.price + ' ₺/saat' : 'Ücretsiz';
+  document.getElementById('detail-ev').textContent = spot.has_ev ? '⚡ Var (EV Şarj)' : 'Yok';
+  document.getElementById('detail-hours').textContent = spot.opening_hours || (spot.type === 'street' ? '7/24 (Sokak)' : 'Belirtilmedi');
+  const dens = estimateDensity(spot);
+  document.getElementById('density-label').textContent = dens.label;
+  document.getElementById('density-pct').textContent = '%' + dens.pct;
+  document.getElementById('density-pct').style.color = dens.color;
+  document.getElementById('density-fill').style.width = dens.pct + '%';
+  document.getElementById('density-fill').style.background = dens.color;
+  document.getElementById('density-note').textContent = dens.note;
+
+  // Status banner
+  const status = spot.status || 'unknown';
+  const banner = document.getElementById('detail-status-banner');
+  banner.className = 'status-banner sb-' + (status === 'just_left' ? 'available' : status);
+  document.getElementById('detail-status-text').textContent = statusLabel(status);
+
+  // Last report time
+  document.getElementById('detail-last').textContent = spot.reported_at
+    ? timeAgo(spot.reported_at) : 'Bilgi yok';
+
+  // Report button
+  document.getElementById('detail-report-btn').onclick = () => {
+    reportSpotId = spot.id;
+    goTo('report');
+  };
+
+  // Save button state (v2)
+  updateDetailSaveBtn();
+
+  // History
+  loadSpotHistory(spot.id);
+}
+
+function openSpotByIndex(idx) {
+  if (filteredSpots[idx]) openSpotWithCreditCheck(filteredSpots[idx]);
+}
+
+function openSavedByIndex(idx) {
+  if (savedSpots[idx]) openSpotDetail(savedSpots[idx]);
+}
+
+function updateDetailSaveBtn() {
+  const btn = document.getElementById('detail-save-btn');
+  if (!btn || !selectedSpot) return;
+  const isSaved = savedSpots.some(s => s.id === selectedSpot.id);
+  btn.classList.toggle('saved', isSaved);
+  btn.textContent = isSaved ? '★' : '☆';
+}
+
+function toggleCurrentSpotSave() {
+  if (!selectedSpot) return;
+  toggleSave(selectedSpot);
+  updateDetailSaveBtn();
+}
+
+function openDirections() {
+  if (!selectedSpot) return;
+  const url = `https://www.google.com/maps/dir/?api=1&destination=${selectedSpot.lat},${selectedSpot.lng}`;
+  window.open(url, '_blank', 'noopener');
+}
+
+async function loadSpotHistory(spotId) {
+  const container = document.getElementById('detail-history');
+  if (!supabase_client || String(spotId).startsWith('m') || String(spotId).startsWith('osm_')) {
+    container.innerHTML = '<p style="color:var(--txt-mut);font-size:13px;">Henüz bildirim yok</p>';
+    return;
+  }
+  try {
+    let { data, error } = await supabase_client
+      .from('reports')
+      .select('status, note, created_at')
+      .eq('spot_id', spotId)
+      .order('created_at', { ascending: false })
+      .limit(5);
+    if (error) {
+      // Eski şema uyumluluğu (note kolonu henüz eklenmediyse)
+      const fallback = await supabase_client
+        .from('reports')
+        .select('status, created_at')
+        .eq('spot_id', spotId)
+        .order('created_at', { ascending: false })
+        .limit(5);
+      data = fallback.data;
+    }
+    if (!data || !data.length) {
+      container.innerHTML = '<p style="color:var(--txt-mut);font-size:13px;">Henüz bildirim yok</p>';
+      return;
+    }
+    container.innerHTML = data.map(r => `
+      <div class="rh-item">
+        <div class="rh-dot" style="background:${statusColor(r.status)}"></div>
+        <span class="rh-text">${escapeHtml(statusLabel(r.status))}</span>
+        <span class="rh-time">${timeAgo(r.created_at)}</span>
+      </div>
+      ${r.note ? `<div class="rh-note">${escapeHtml(r.note)}</div>` : ''}
+    `).join('');
+  } catch(e) {
+    container.innerHTML = '<p style="color:var(--txt-mut);font-size:13px;">Bilgi yüklenemedi</p>';
+  }
+}
+
+// ─── REPORT ──────────────────────────────────────────
+function initReport() {
+  selectedStatus = null;
+  selectedCap = null;
+  document.getElementById('report-note').value = '';
+  document.querySelectorAll('.status-opt').forEach(o => o.classList.remove('selected'));
+  document.querySelectorAll('.cap-opt').forEach(o => o.classList.remove('selected'));
+  if (userLat) {
+    document.getElementById('report-location-text').textContent =
+      `${userLat.toFixed(5)}, ${userLng.toFixed(5)}`;
+  }
+}
+
+function selectStatus(el) {
+  document.querySelectorAll('.status-opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedStatus = el.dataset.status;
+}
+
+function selectCap(el) {
+  document.querySelectorAll('.cap-opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedCap = el.dataset.cap;
+}
+
+function recordUserContribution(pointsToAdd) {
+  const today = new Date().toISOString().slice(0, 10);
+  const last = userStats.lastDate || null;
+  if (last !== today) {
+    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    userStats.streak = (last === yesterday) ? (userStats.streak || 0) + 1 : 1;
+    userStats.lastDate = today;
+  }
+  userStats.reports = (userStats.reports || 0) + 1;
+  userStats.points = (userStats.points || 0) + pointsToAdd;
+  localStorage.setItem('pb_stats', JSON.stringify(userStats));
+}
+
+async function sendReportToBackend({ spotId, status, cap, note, lat, lng }) {
+  if (!supabase_client) return { ok: true, offline: true };
+  // 1. Önce v2 güvenli RPC fonksiyonunu dene
+  try {
+    const { data, error } = await supabase_client.rpc('submit_report', {
+      p_spot_id: spotId || null,
+      p_status: status,
+      p_capacity_est: cap || null,
+      p_note: note || null,
+      p_lat: lat,
+      p_lng: lng
+    });
+    if (!error && data) {
+      if (data.ok === false && data.reason === 'rate_limited') {
+        return { ok: false, reason: 'rate_limited' };
+      }
+      return { ok: true, spotId: data.spot_id || spotId };
+    }
+  } catch (e) {
+    console.warn('submit_report RPC kullanılamadı, yedek akışa geçiliyor:', e);
+  }
+  // 2. Eski şema için yedek doğrudan ekleme
+  try {
+    let targetSpotId = spotId || null;
+    if (!targetSpotId && lat != null) {
+      const { data: nearData } = await supabase_client.rpc('nearby_spots', {
+        user_lat: lat, user_lng: lng, radius_m: 150
+      });
+      if (nearData && nearData.length > 0) {
+        targetSpotId = nearData[0].id;
+      } else {
+        const { data: newSpot } = await supabase_client
+          .from('parking_spots')
+          .insert({ name: 'Kullanıcı Bildirimi', type: 'street', lat, lng, source: 'user' })
+          .select().single();
+        if (newSpot) targetSpotId = newSpot.id;
+      }
+    }
+    const payload = { status, capacity_est: cap || null, lat, lng, spot_id: targetSpotId };
+    if (note) payload.note = note;
+    let { error } = await supabase_client.from('reports').insert(payload);
+    if (error && note) {
+      delete payload.note;
+      ({ error } = await supabase_client.from('reports').insert(payload));
+    }
+    return { ok: !error, spotId: targetSpotId };
+  } catch (e) {
+    console.warn('Rapor gönderilemedi:', e);
+    return { ok: false };
+  }
+}
+
+async function submitReport() {
+  if (!selectedStatus) { showToast('Lütfen park durumunu seç', 'error'); return; }
+
+  const btn = document.getElementById('submit-btn');
+  btn.textContent = 'Gönderiliyor…';
+  btn.disabled = true;
+
+  const noteVal = document.getElementById('report-note').value.trim();
+  const res = await sendReportToBackend({
+    spotId: reportSpotId,
+    status: selectedStatus,
+    cap: selectedCap,
+    note: noteVal,
+    lat: userLat,
+    lng: userLng
+  });
+
+  btn.textContent = 'Bildir (+10 Puan)';
+  btn.disabled = false;
+
+  if (res.ok) {
+    recordUserContribution(10);
+    reportSpotId = null;
+    showToast('✅ Bildirim gönderildi! +10 puan kazandın', 'success');
+    setTimeout(() => {
+      goTo('map');
+      if (userLat) loadNearbySpots();
+    }, 1000);
+  } else if (res.reason === 'rate_limited') {
+    showToast('⏳ Bu nokta için az önce bildirim yapıldı, biraz bekle', 'error');
+  } else {
+    showToast('Bağlantı hatası, tekrar dene', 'error');
+  }
+}
+
+// ─── SAVED ───────────────────────────────────────────
+function toggleSave(spot) {
+  const idx = savedSpots.findIndex(s => s.id === spot.id);
+  if (idx >= 0) {
+    savedSpots.splice(idx, 1);
+    showToast('Kaydedilenlerden çıkarıldı');
+  } else {
+    savedSpots.push(spot);
+    showToast('⭐ Kaydedildi!', 'success');
+  }
+  localStorage.setItem('pb_saved', JSON.stringify(savedSpots));
+}
+
+function renderSaved() {
+  const c = document.getElementById('saved-content');
+  const secretHtml = `
+    <div class="saved-section-hdr">
+      <h3>🔒 Gizli Yerlerim (Sadece Sana Özel)</h3>
+      <button class="btn-secret-add" onclick="addSecretSpot()">+ Konum Ekle</button>
+    </div>
+    ${secretSpots.length ? `<div class="saved-list">${secretSpots.map((s, idx) => `
+      <div class="saved-card" onclick="openSecretDirections(${idx})">
+        <div class="saved-icon" style="background:rgba(96,165,250,.15);color:#60A5FA;font-size:18px;">🔒</div>
+        <div class="saved-info">
+          <div class="saved-name">${escapeHtml(s.name)}</div>
+          <div class="saved-meta">Yalnızca cihazında · Yol tarifi için dokun</div>
+        </div>
+        <button class="secret-del" onclick="event.stopPropagation(); deleteSecretSpot('${s.id}')" title="Sil">×</button>
+      </div>
+    `).join('')}</div>` : `<p style="padding:0 16px;font-size:13px;color:var(--txt-mut);">Kendi keşfettiğin kuytu sokakları kimseyle paylaşmadan buraya kaydedebilirsin.</p>`}
+  `;
+
+  const favHtml = `
+    <div class="saved-section-hdr" style="margin-top:24px;">
+      <h3>⭐ Favori Park Yerleri</h3>
+    </div>
+    ${savedSpots.length ? `<div class="saved-list">${savedSpots.map((s, idx) => `
+      <div class="saved-card" onclick="openSavedByIndex(${idx})">
+        <div class="saved-icon">
+          <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        </div>
+        <div class="saved-info">
+          <div class="saved-name">${escapeHtml(s.name)}</div>
+          <div class="saved-meta">${escapeHtml(typeLabel(s.type))} · ${s.price ? s.price+'₺/sa' : 'Ücretsiz'}</div>
+        </div>
+        <div class="saved-status">
+          <div class="status-dot dot-${s.status === 'just_left' ? 'available' : (s.status || 'unknown')}"></div>
+        </div>
+      </div>
+    `).join('')}</div>` : `<div class="empty-state" style="padding:28px 24px;">
+      <div class="empty-icon">🗺️</div>
+      <h3>Henüz favori yok</h3>
+      <p>Haritada bir park yeri açıp ⭐ butonuna dokunarak kaydet</p>
+    </div>`}
+  `;
+  c.innerHTML = secretHtml + favHtml;
+}
+
+// ─── PROFILE ─────────────────────────────────────────
+function renderProfile() {
+  const reports = userStats.reports || 0;
+  const points  = userStats.points  || 0;
+  const streak  = userStats.streak  || 0;
+  document.getElementById('stat-reports').textContent = reports;
+  document.getElementById('stat-points').textContent  = points;
+  document.getElementById('stat-streak').textContent  = streak;
+
+  const levelEl = document.querySelector('.profile-level');
+  if (levelEl) {
+    const lvl = points >= 500 ? 'Seviye 4 — Park Efsanesi'
+              : points >= 200 ? 'Seviye 3 — Sokak Uzmanı'
+              : points >= 50  ? 'Seviye 2 — Deneyimli Sürücü'
+              : 'Seviye 1 — Çaylak Şoför';
+    levelEl.textContent = '⭐ ' + lvl;
+  }
+
+  const badges = [
+    { icon: '🚗', name: 'İlk Bildirim',  earned: reports >= 1 },
+    { icon: '🔥', name: '5 Gün Serisi',  earned: streak >= 5 },
+    { icon: '🗺️', name: 'Sokak Uzmanı',  earned: reports >= 15 },
+    { icon: '⚡', name: 'Hızlı Destek',  earned: points >= 100 },
+    { icon: '👑', name: 'Park Efsanesi', earned: points >= 500 }
+  ];
+  const proPill = document.getElementById('pro-pill');
+  const proSub = document.getElementById('pro-status-sub');
+  if (proPill && proSub) {
+    proPill.textContent = isPro ? 'Aktif ✓' : 'İncele';
+    proSub.textContent = isPro ? 'Sınırsız sıcak yer ve reklamsız harita açık' : 'Sınırsız sıcak yer, canlı alarm & reklamsız harita';
+  }
+  const row = document.getElementById('badges-row');
+  if (row) {
+    row.innerHTML = badges.map(b => `
+      <div class="badge-item">
+        <div class="badge-icon ${b.earned ? 'earned' : 'locked'}">${b.icon}</div>
+        <div class="badge-name">${b.name}</div>
+      </div>
+    `).join('');
+  }
+}
+
+function shareApp() {
+  const shareData = { title: 'ParkBul', text: 'Sokak park yeri bulucu ParkBul ile boş yerleri anında gör!', url: window.location.href };
+  if (navigator.share) {
+    navigator.share(shareData).catch(() => {});
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(window.location.href).then(() => showToast('📋 Bağlantı kopyalandı!', 'success'));
+  } else {
+    showToast('ParkBul bağlantısını paylaşabilirsiniz');
+  }
+}
+
+// ─── HELPERS ─────────────────────────────────────────
+function statusLabel(s) {
+  return { available:'Boş', limited:'Kısıtlı', full:'Dolu', just_left:'Az Önce Açıldı', unknown:'Bilinmiyor' }[s] || s || '—';
+}
+function statusColor(s) {
+  return { available:'#00E5A0', limited:'#EF9F27', full:'#E24B4A', just_left:'#00E5A0', unknown:'#555' }[s] || '#555';
+}
+function timeAgo(ts) {
+  const d = (Date.now() - new Date(ts).getTime()) / 1000;
+  if (d < 60)  return 'Az önce';
+  if (d < 3600) return Math.floor(d/60) + ' dk önce';
+  if (d < 86400) return Math.floor(d/3600) + ' sa önce';
+  return Math.floor(d/86400) + ' gün önce';
+}
+
+// ─── RADIUS PICKER ───────────────────────────────────
+function toggleRadiusPicker() {
+  const picker = document.getElementById('radius-picker');
+  const bd = document.getElementById('rp-backdrop');
+  const isOpen = picker.classList.contains('open');
+  if (isOpen) { closeRadiusPicker(); } else {
+    picker.classList.add('open');
+    bd.classList.add('open');
+  }
+}
+function closeRadiusPicker() {
+  document.getElementById('radius-picker').classList.remove('open');
+  document.getElementById('rp-backdrop').classList.remove('open');
+}
+function setRadius(r) {
+  RADIUS_M = r;
+  document.getElementById('radius-label').textContent = r >= 1000 ? (r/1000)+'km' : r+'m';
+  document.querySelectorAll('.rp-opt').forEach(o => {
+    o.classList.toggle('selected', parseInt(o.dataset.r) === r);
+  });
+  // Redraw circle
+  if (radiusCircle && userLat) {
+    radiusCircle.setRadius(r);
+  }
+  closeRadiusPicker();
+  loadNearbySpots();
+}
+
+// ─── ARACIMI PARK ETTİM + SAYAÇ (v2) ─────────────────
+let parkedCar = JSON.parse(localStorage.getItem('pb_parked_car') || 'null');
+let parkedCarMarker = null;
+let parkedTimerInterval = null;
+
+function formatElapsed(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = String(Math.floor(s / 3600)).padStart(2, '0');
+  const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const sec = String(s % 60).padStart(2, '0');
+  return `${h}:${m}:${sec}`;
+}
+
+function renderParkedState() {
+  const banner = document.getElementById('parked-banner');
+  const fab = document.getElementById('fab-park');
+  if (parkedTimerInterval) { clearInterval(parkedTimerInterval); parkedTimerInterval = null; }
+
+  if (!parkedCar) {
+    if (banner) banner.classList.remove('show');
+    if (fab) fab.classList.remove('parked');
+    if (parkedCarMarker && leafletMap) { leafletMap.removeLayer(parkedCarMarker); parkedCarMarker = null; }
+    return;
+  }
+
+  if (banner) banner.classList.add('show');
+  if (fab) fab.classList.add('parked');
+  const updateClock = () => {
+    const el = document.getElementById('parked-timer');
+    const titleEl = document.querySelector('.pb-title');
+    if (titleEl && parkedCar) {
+      titleEl.textContent = parkedCar.note ? `🚗 ${parkedCar.note}` : '🚗 Aracın Park Halinde';
+    }
+    if (el && parkedCar) {
+      const elapsed = formatElapsed(Date.now() - parkedCar.startedAt);
+      if (parkedCar.alarmAt) {
+        const rem = parkedCar.alarmAt - Date.now();
+        if (rem <= 10 * 60000 && rem > 0 && !alarmNotified) {
+          alarmNotified = true;
+          showToast('⏰ Park sürenin bitmesine 10 dakikadan az kaldı!', 'error');
+        }
+        el.textContent = rem > 0 ? `⏱ ${formatElapsed(rem)}` : `⚠️ Süre Doldu (${elapsed})`;
+      } else {
+        el.textContent = elapsed;
+      }
+    }
+  };
+  updateClock();
+  parkedTimerInterval = setInterval(updateClock, 1000);
+
+  if (leafletMap) {
+    if (parkedCarMarker) leafletMap.removeLayer(parkedCarMarker);
+    parkedCarMarker = L.marker([parkedCar.lat, parkedCar.lng], {
+      icon: L.divIcon({ className: '', html: '<div class="car-marker">🚗</div>', iconSize: [30,30], iconAnchor: [15,15] })
+    }).bindPopup('<b>Aracın Burada</b>').addTo(leafletMap);
+  }
+}
+
+function toggleParkHere() {
+  if (parkedCar) {
+    promptLeaveParkedCar();
+    return;
+  }
+  openParkSetup();
+}
+
+function navigateToParkedCar() {
+  if (!parkedCar) return;
+  const url = `https://www.google.com/maps/dir/?api=1&destination=${parkedCar.lat},${parkedCar.lng}&travelmode=walking`;
+  window.open(url, '_blank', 'noopener');
+}
+
+function promptLeaveParkedCar() {
+  document.getElementById('vacate-sheet').classList.add('open');
+  document.getElementById('vacate-backdrop').classList.add('open');
+}
+
+function closeVacateSheet() {
+  document.getElementById('vacate-sheet').classList.remove('open');
+  document.getElementById('vacate-backdrop').classList.remove('open');
+}
+
+async function submitVacate(shareWithCommunity = true) {
+  closeVacateSheet();
+  const prevCar = parkedCar;
+  parkedCar = null;
+  localStorage.removeItem('pb_parked_car');
+  renderParkedState();
+
+  if (!shareWithCommunity || !prevCar) {
+    showToast('Park oturumu sonlandırıldı.');
+    return;
+  }
+
+  const res = await sendReportToBackend({
+    spotId: null,
+    status: 'just_left',
+    cap: '1-2',
+    note: 'Sürücü az önce ayrıldı',
+    lat: prevCar.lat,
+    lng: prevCar.lng
+  });
+
+  if (res.ok) {
+    recordUserContribution(15);
+    showToast('🚗 Yerini paylaştığın için teşekkürler! +15 puan', 'success');
+    loadNearbySpots();
+  } else {
+    showToast('Park sonlandırıldı (bağlantı nedeniyle paylaşılamadı)', 'error');
+  }
+}
+
+let toastTimer = null;
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show' + (type ? ' ' + type : '');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = '', 3000);
+}
+
+// ─── TOUR ────────────────────────────────────────────
+const TOUR_STEPS = [
+  {
+    title: '📍 Konumunuz ve Canlı Harita',
+    desc: 'ParkBul, bulunduğunuz yerin etrafındaki sokak parklarını ve otoparkları gösterir. Yeşil nokta sizsiniz, kesikli daire arama yarıçapınızdır.',
+    target: 'user-marker-area', cardPos: 'bottom', screen: 'map', action: null
+  },
+  {
+    title: '🟢 Renkler ve Filtreler',
+    desc: '🟢 Boş  🟡 Kısıtlı  🔴 Dolu\nÜstteki filtrelerden Ücretsiz, Kapalı, EV Şarjlı veya Onaylı otoparkları tek dokunuşla seçebilirsiniz.',
+    target: 'spots-row', cardPos: 'top', screen: 'map', action: null
+  },
+  {
+    title: '⭕ Arama Yarıçapı',
+    desc: '100m ile 1km arasında arama alanınızı değiştirebilirsiniz. 13 büyükşehirde kayıtlı otoparklar anında listelenir.',
+    target: 'radius-pill-area', cardPos: 'top', screen: 'map', action: null
+  },
+  {
+    title: '🅿️ Sokak Park Kuralları',
+    desc: 'P butonu sokak kenarı park kurallarını (serbest, ücretli, yasak) gösterir.',
+    target: 'osm-btn', cardPos: 'bottom', screen: 'map', action: null
+  },
+  {
+    title: '🛰️ Uydu Görünümü',
+    desc: 'Uydu katmanını açarak bilmediğiniz sokakların genişliğini, boş arsaları ve park ceplerini girmeden önce gözünüzle inceleyebilirsiniz.',
+    target: 'sat-btn', cardPos: 'bottom', screen: 'map', action: null
+  },
+  {
+    title: '✨ Akıllı Park Tahmini',
+    desc: 'Canlı bildirim olmasa bile çevredeki kafe, restoran, AVM ve saat yoğunluğuna göre sokakta yer bulma şansınızı (%) anında hesaplar.',
+    target: 'ai-btn', cardPos: 'bottom', screen: 'map', action: null
+  },
+  {
+    title: '🚗 Aracımı Park Ettim & Sayaç',
+    desc: 'Park ettiğinizde bu butona basın: aracınızın konumunu, kat/sokak notunu ve park süresi alarmını kaydedin. Çıkarken yerinizi paylaşıp +15 puan kazanın.',
+    target: 'fab-park', cardPos: 'top', screen: 'map', action: null
+  },
+  {
+    title: '🔒 Gizli Yerlerim & Favoriler',
+    desc: 'Sadece size özel kuytu park sokaklarınızı kimseyle paylaşmadan cihazınızda saklayabilir, sık kullandığınız otoparkları favorileyebilirsiniz.',
+    target: 'saved-tab', cardPos: 'top', screen: 'map', action: null
+  },
+  {
+    title: '✅ Hazırsınız!',
+    desc: 'ParkBul kullanıma hazır. İlk park yerinizi bulun, aracınızı kaydedin ve kolayca sürüşe devam edin! 🚗',
+    target: null, cardPos: 'center', screen: 'map', action: null
+  }
+];
+
+let tourStep = 0;
+
+function startTour() {
+  tourStep = 0;
+  document.getElementById('tour-overlay').classList.add('active');
+  renderTourStep();
+}
+
+function renderTourStep() {
+  const step = TOUR_STEPS[tourStep];
+  const total = TOUR_STEPS.length;
+  const overlay = document.getElementById('tour-overlay');
+  const card = document.getElementById('tour-card');
+  const highlight = document.getElementById('tour-highlight');
+  const title = document.getElementById('tour-title');
+  const desc = document.getElementById('tour-desc');
+  const nextBtn = document.getElementById('tour-next-btn');
+  const dots = document.getElementById('tour-dots');
+
+  // Dots
+  dots.innerHTML = TOUR_STEPS.map((_, i) =>
+    `<div class="tour-dot ${i === tourStep ? 'active' : ''}"></div>`
+  ).join('');
+
+  title.textContent = step.title;
+  desc.textContent = step.desc;
+  nextBtn.textContent = tourStep === total - 1 ? 'Başlayalım! 🚀' : 'Devam →';
+
+  // Highlight target element
+  highlight.style.display = 'none';
+  document.getElementById('tour-backdrop').style.display = 'none';
+  card.style.transform = '';
+
+  const targets = {
+    'user-marker-area':  () => document.querySelector('.user-marker')
+                             || document.querySelector('.search-pin')
+                             || document.getElementById('leaflet-map'),
+    'spots-row':         () => document.getElementById('spots-row'),
+    'radius-pill-area':  () => document.querySelector('.radius-pill'),
+    'osm-btn':           () => document.getElementById('osm-btn'),
+    'sat-btn':           () => document.getElementById('sat-btn'),
+    'ai-btn':            () => document.getElementById('ai-btn'),
+    'fab-park':          () => document.getElementById('fab-park'),
+    'report-tab':        () => document.querySelector('.nav-item[data-tab="report"]'),
+    'saved-tab':         () => document.querySelector('.nav-item[data-tab="saved"]'),
+    'profile-tab':       () => document.querySelector('.nav-item[data-tab="profile"]'),
+  };
+
+  const appRect = document.getElementById('app').getBoundingClientRect();
+  const appH = appRect.height, appW = appRect.width;
+  const GAP = 12, EDGE = 10;
+  card.style.bottom = 'auto';
+  const cardH = card.offsetHeight; // içerik yazıldıktan sonra ölç
+
+  const el = step.target && targets[step.target] ? targets[step.target]() : null;
+  if (el) {
+    const r = el.getBoundingClientRect();
+    // Vurgu kutusu: uygulama sınırları içinde tut
+    const hTop  = Math.max(r.top  - appRect.top  - 6, 2);
+    const hLeft = Math.max(r.left - appRect.left - 6, 2);
+    const hBot  = Math.min(r.bottom - appRect.top + 6, appH - 2);
+    const hRight= Math.min(r.right - appRect.left + 6, appW - 2);
+    highlight.style.display = 'block';
+    highlight.style.top = hTop + 'px';
+    highlight.style.left = hLeft + 'px';
+    highlight.style.width = (hRight - hLeft) + 'px';
+    highlight.style.height = (hBot - hTop) + 'px';
+
+    // Kartı, hedefin üstünde veya altında daha çok yer olan tarafa koy
+    const spaceAbove = hTop - GAP - EDGE;
+    const spaceBelow = appH - hBot - GAP - EDGE;
+    let top;
+    if (spaceBelow >= cardH)      top = hBot + GAP;
+    else if (spaceAbove >= cardH) top = hTop - GAP - cardH;
+    else                          top = appH - cardH - EDGE - 70; // hedef çok büyük: alt tarafa, menünün üstüne
+    card.style.top = Math.min(Math.max(top, EDGE), appH - cardH - EDGE) + 'px';
+  } else {
+    // Hedef yok (son adım): ekranı karart, kartı ortala
+    document.getElementById('tour-backdrop').style.display = 'block';
+    card.style.top = Math.max((appH - cardH) / 2, EDGE) + 'px';
+  }
+}
+
+// Telefon döndürülürse veya pencere boyutu değişirse kartı yeniden yerleştir
+window.addEventListener('resize', () => {
+  if (document.getElementById('tour-overlay').classList.contains('active')) renderTourStep();
+});
+
+function tourNext() {
+  tourStep++;
+  if (tourStep >= TOUR_STEPS.length) {
+    tourEnd();
+    return;
+  }
+  renderTourStep();
+}
+
+function tourEnd() {
+  document.getElementById('tour-overlay').classList.remove('active');
+  localStorage.setItem('pb_tour_done', '1');
+  showToast('🎉 Tura hoş geldiniz! İlk park yerinizi bulun.', 'success');
+}
+
+
+// ─── v3: FİLTRELER, SICAK YER KREDİSİ, YOĞUNLUK, GİZLİ YERLER, PRO & FIRSATLAR ───
+let activeFilter = 'all';
+let secretSpots = JSON.parse(localStorage.getItem('pb_secret_spots') || '[]');
+let hotViewsLeft = parseInt(localStorage.getItem('pb_hot_free') ?? '3', 10);
+let isPro = localStorage.getItem('pb_pro') === '1';
+let selectedAlarmMin = 0;
+let offerDismissed = false;
+let alarmNotified = false;
+
+function setFilter(f) {
+  activeFilter = f;
+  document.querySelectorAll('.f-chip').forEach(c => c.classList.toggle('active', c.dataset.f === f));
+  renderSpots();
+}
+
+function getFilteredSpots() {
+  return allSpots.filter(s => {
+    if (activeFilter === 'available') return s.status === 'available' || s.status === 'just_left';
+    if (activeFilter === 'free')      return !s.price;
+    if (activeFilter === 'covered')   return s.type === 'covered';
+    if (activeFilter === 'ev')        return !!s.has_ev;
+    if (activeFilter === 'featured')  return !!s.is_featured;
+    return true;
+  });
+}
+
+function isHotSpot(s) {
+  if (s.status !== 'just_left') return false;
+  if (!s.reported_at) return true;
+  return (Date.now() - new Date(s.reported_at).getTime()) <= 10 * 60 * 1000;
+}
+
+function canViewHotSpot() {
+  if (isPro) return true;
+  if ((userStats.points || 0) >= 10) return true;
+  if (hotViewsLeft > 0) {
+    hotViewsLeft--;
+    localStorage.setItem('pb_hot_free', String(hotViewsLeft));
+    return true;
+  }
+  return false;
+}
+
+function estimateDensity(spot) {
+  const now = new Date();
+  const h = now.getHours();
+  const isWeekend = now.getDay() === 0 || now.getDay() === 6;
+  let pct = 50;
+  if (h >= 18 && h <= 23) pct = isWeekend ? 92 : 82;
+  else if (h >= 10 && h <= 17) pct = isWeekend ? 78 : 74;
+  else if (h >= 7 && h < 10) pct = isWeekend ? 40 : 68;
+  else pct = 28;
+  if (spot.type === 'covered') pct = Math.max(20, pct - 18);
+  if (spot.type === 'open_lot') pct = Math.max(25, pct - 12);
+  if (spot.status === 'available' || spot.status === 'just_left') pct = Math.min(pct, 35);
+  if (spot.status === 'full') pct = Math.max(pct, 92);
+
+  const label = pct >= 80 ? 'Yüksek yoğunluk' : pct >= 55 ? 'Orta yoğunluk' : 'Sakin saat';
+  const color = pct >= 80 ? 'var(--danger)' : pct >= 55 ? 'var(--warn)' : 'var(--accent)';
+  const note = pct >= 80
+    ? 'Bu saatte sokak parkı bulmak zor olabilir. Yakındaki kapalı veya onaylı otoparkları filtrelemen önerilir.'
+    : pct >= 55
+      ? 'Yer bulunabilir ancak birkaç dakika tur atman gerekebilir.'
+      : 'Bu saat aralığında genellikle rahatça boş yer bulunuyor.';
+  return { pct, label, color, note };
+}
+
+async function quickVerify(statusVal) {
+  if (!selectedSpot) return;
+  const res = await sendReportToBackend({
+    spotId: selectedSpot.id && !String(selectedSpot.id).startsWith('m') && !String(selectedSpot.id).startsWith('osm_') ? selectedSpot.id : null,
+    status: statusVal,
+    cap: null,
+    note: statusVal === 'available' ? 'Hızlı doğrulama: Hâlâ boş' : 'Hızlı doğrulama: Doldu',
+    lat: selectedSpot.lat,
+    lng: selectedSpot.lng
+  });
+  if (res.ok) {
+    recordUserContribution(5);
+    selectedSpot.status = statusVal;
+    selectedSpot.reported_at = new Date().toISOString();
+    openSpotDetail(selectedSpot);
+    showToast('✅ Doğrulama kaydedildi! +5 puan', 'success');
+    loadNearbySpots();
+  } else if (res.reason === 'rate_limited') {
+    showToast('⏳ Bu yer az önce doğrulandı', 'error');
+  } else {
+    showToast('Doğrulama gönderilemedi', 'error');
+  }
+}
+
+async function loadLocalOffer(lat, lng) {
+  const strip = document.getElementById('offer-strip');
+  if (isPro || offerDismissed || lat == null || lng == null) {
+    strip.classList.remove('show');
+    return;
+  }
+  let offer = null;
+  if (supabase_client) {
+    try {
+      const { data } = await supabase_client.from('local_offers').select('*').eq('active', true).limit(20);
+      if (data && data.length) {
+        const nearby = data
+          .map(o => ({ ...o, d: haversine(lat, lng, o.lat, o.lng) }))
+          .filter(o => o.d <= 3000)
+          .sort((a, b) => a.d - b.d);
+        if (nearby.length) offer = nearby[0];
+      }
+    } catch (e) {}
+  }
+  if (!offer) {
+    strip.classList.remove('show');
+    return;
+  }
+  document.getElementById('offer-badge').textContent = offer.badge || 'Fırsat';
+  document.getElementById('offer-biz').textContent = offer.business;
+  document.getElementById('offer-desc').textContent = offer.offer_text;
+  strip.classList.add('show');
+}
+
+function dismissOffer() {
+  offerDismissed = true;
+  document.getElementById('offer-strip').classList.remove('show');
+}
+
+function addSecretSpot() {
+  const lat = userLat ?? 38.4298;
+  const lng = userLng ?? 27.1408;
+  const name = prompt('Sadece sana özel gizli park yerinin adı (ör. Evimin arka sokağı):');
+  if (!name || !name.trim()) return;
+  secretSpots.unshift({ id: 'sec_' + Date.now(), name: name.trim(), lat, lng, createdAt: Date.now() });
+  localStorage.setItem('pb_secret_spots', JSON.stringify(secretSpots));
+  renderSaved();
+  showToast('🔒 Gizli yerin sadece cihazına kaydedildi!', 'success');
+}
+
+function deleteSecretSpot(id) {
+  secretSpots = secretSpots.filter(s => s.id !== id);
+  localStorage.setItem('pb_secret_spots', JSON.stringify(secretSpots));
+  renderSaved();
+  showToast('Gizli yer silindi');
+}
+
+function openSecretDirections(idx) {
+  const s = secretSpots[idx];
+  if (!s) return;
+  window.open(`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`, '_blank', 'noopener');
+}
+
+function selectAlarm(el) {
+  document.querySelectorAll('.alarm-opt').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedAlarmMin = parseInt(el.dataset.min, 10) || 0;
+}
+
+function openParkSetup() {
+  selectedAlarmMin = 0;
+  document.getElementById('park-note-input').value = '';
+  document.querySelectorAll('.alarm-opt').forEach(b => b.classList.toggle('selected', b.dataset.min === '0'));
+  document.getElementById('park-setup-sheet').classList.add('open');
+  document.getElementById('park-setup-backdrop').classList.add('open');
+}
+
+function closeParkSetup() {
+  document.getElementById('park-setup-sheet').classList.remove('open');
+  document.getElementById('park-setup-backdrop').classList.remove('open');
+}
+
+function saveParkedLocation(lat, lng, note, alarmAt) {
+  alarmNotified = false;
+  parkedCar = { lat, lng, startedAt: Date.now(), note, alarmAt };
+  localStorage.setItem('pb_parked_car', JSON.stringify(parkedCar));
+  renderParkedState();
+  if (leafletMap) leafletMap.setView([lat, lng], 17);
+  showToast('🚗 Güncel araç konumu ve sayaç kaydedildi!', 'success');
+}
+function confirmParkHere() {
+  closeParkSetup();
+  const note = document.getElementById('park-note-input').value.trim();
+  const alarmAt = selectedAlarmMin > 0 ? Date.now() + selectedAlarmMin * 60000 : null;
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      pos => { userLat = pos.coords.latitude; userLng = pos.coords.longitude; saveParkedLocation(userLat, userLng, note, alarmAt); },
+      () => saveParkedLocation(userLat ?? 38.4298, userLng ?? 27.1408, note, alarmAt),
+      { enableHighAccuracy: true, timeout: 4500 }
+    );
+  } else { saveParkedLocation(userLat ?? 38.4298, userLng ?? 27.1408, note, alarmAt); }
+}
+
+function openProSheet() {
+  const info = document.getElementById('pro-credit-info');
+  if (info) {
+    info.textContent = isPro
+      ? '✅ ParkBul Pro aktif!'
+      : `Mevcut puanın: ${userStats.points || 0} · Kalan ücretsiz sıcak yer hakkı: ${hotViewsLeft}`;
+  }
+  document.getElementById('pro-sheet').classList.add('open');
+  document.getElementById('pro-backdrop').classList.add('open');
+}
+
+function closeProSheet() {
+  document.getElementById('pro-sheet').classList.remove('open');
+  document.getElementById('pro-backdrop').classList.remove('open');
+}
+
+function activateProDemo() {
+  // Play Console onayından sonra Google Play Billing (RevenueCat) buraya bağlanacak
+  closeProSheet();
+  showToast('⚡ ParkBul Pro yakında Google Play üzerinden açılıyor! Şimdilik puanla Sıcak Yer açabilirsin.', 'success');
+}
+
+function resetAllUserData() {
+  if (!confirm('Cihazındaki tüm kayıtlı yerler, gizli parklar, sayaç ve puanlar silinsin mi?')) return;
+  ['pb_saved','pb_stats','pb_parked_car','pb_secret_spots','pb_hot_free','pb_pro','pb_tour_done'].forEach(k => localStorage.removeItem(k));
+  savedSpots = [];
+  secretSpots = [];
+  userStats = { reports: 0, points: 0, streak: 0 };
+  parkedCar = null;
+  hotViewsLeft = 3;
+  isPro = false;
+  renderParkedState();
+  renderProfile();
+  renderSaved();
+  showToast('Tüm yerel verilerin temizlendi.', 'success');
+}
+
+
+// ─── v3.6: UYDU GÖRÜNÜMÜ, AKILLI ÇEVRE TAHMİNİ & TAZE GPS PARK ───
+let baseTileLayer = null, satTileLayer = null, satLabelsLayer = null, isSatellite = false;
+
+function toggleSatellite() {
+  if (!leafletMap) return;
+  isSatellite = !isSatellite;
+  document.getElementById('sat-btn').classList.toggle('on', isSatellite);
+  const mapEl = document.getElementById('leaflet-map');
+  if (isSatellite) {
+    mapEl.classList.add('sat-mode');
+    if (baseTileLayer) leafletMap.removeLayer(baseTileLayer);
+    if (!satTileLayer) {
+      satTileLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri', maxZoom: 19 });
+      satLabelsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, opacity: 0.85 });
+    }
+    satTileLayer.addTo(leafletMap);
+    satLabelsLayer.addTo(leafletMap);
+    showToast('🛰️ Uydu görünümü açıldı', 'success');
+  } else {
+    mapEl.classList.remove('sat-mode');
+    if (satTileLayer) leafletMap.removeLayer(satTileLayer);
+    if (satLabelsLayer) leafletMap.removeLayer(satLabelsLayer);
+    if (baseTileLayer) baseTileLayer.addTo(leafletMap);
+    showToast('🗺️ Koyu sokak haritasına dönüldü');
+  }
+}
+
+function closeSmartForecast() {
+  document.getElementById('ai-sheet').classList.remove('open');
+  document.getElementById('ai-backdrop').classList.remove('open');
+}
+
+async function openSmartForecast() {
+  document.getElementById('ai-sheet').classList.add('open');
+  document.getElementById('ai-backdrop').classList.add('open');
+  document.getElementById('ai-loading').style.display = 'block';
+  document.getElementById('ai-content').style.display = 'none';
+
+  const center = leafletMap ? leafletMap.getCenter() : { lat: userLat ?? 38.4298, lng: userLng ?? 27.1408 };
+  const lat = center.lat, lng = center.lng;
+
+  let foodCount = null, attractCount = null, parkCount = null;
+  const q = `[out:json][timeout:10];(
+    nwr(around:300,${lat},${lng})["amenity"~"restaurant|cafe|bar|fast_food|pub"];
+  );out count;
+  (
+    nwr(around:300,${lat},${lng})["amenity"~"hospital|clinic|school|university|bank|cinema|theatre"];
+    nwr(around:300,${lat},${lng})["shop"~"mall|supermarket|department_store"];
+  );out count;
+  (
+    nwr(around:300,${lat},${lng})["amenity"="parking"];
+  );out count;`;
+
+  for (const url of ['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter']) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 9000);
+    try {
+      const res = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctrl.signal });
+      if (res.ok) {
+        const j = await res.json();
+        const counts = (j.elements || []).filter(e => e.type === 'count').map(e => parseInt(e.tags?.total || '0', 10));
+        if (counts.length >= 3) { foodCount = counts[0]; attractCount = counts[1]; parkCount = counts[2]; break; }
+      }
+    } catch (e) {} finally { clearTimeout(t); }
+  }
+
+  const now = new Date(), h = now.getHours(), isWeekend = now.getDay() === 0 || now.getDay() === 6;
+  let chance = 68;
+  if (h >= 19 && h <= 23) chance -= isWeekend ? 34 : 24;
+  else if (h >= 11 && h <= 18) chance -= isWeekend ? 26 : 20;
+  else if (h >= 8 && h < 11) chance -= isWeekend ? 8 : 18;
+  else chance += 16;
+
+  if (foodCount != null) {
+    chance = chance - Math.min(28, Math.round(foodCount * (h >= 18 ? 1.8 : 1.0)))
+                    - Math.min(20, Math.round(attractCount * (h >= 9 && h <= 18 ? 3.0 : 1.2)))
+                    + Math.min(18, parkCount * 4);
+  }
+  chance = Math.max(10, Math.min(92, Math.round(chance)));
+
+  const color = chance >= 65 ? 'var(--accent)' : chance >= 40 ? 'var(--warn)' : 'var(--danger)';
+  const verdict = chance >= 65 ? 'Sokakta Yer Bulma Şansı Yüksek' : chance >= 40 ? 'Orta Yoğunluk — Biraz Tur Gerekebilir' : 'Yoğun Bölge — Sokak Parkı Zor';
+  document.getElementById('ai-chance-circle').textContent = '%' + chance;
+  document.getElementById('ai-chance-circle').style.borderColor = color;
+  document.getElementById('ai-chance-circle').style.color = color;
+  document.getElementById('ai-verdict').textContent = verdict;
+  document.getElementById('ai-sub').textContent = `${isWeekend ? 'Hafta sonu' : 'Hafta içi'} ${String(h).padStart(2,'0')}:00 · Harita merkezi (300m)`;
+  document.getElementById('ai-pills').innerHTML = foodCount != null
+    ? `<span class="ai-pill">🍽️ ${foodCount} Kafe &amp; Restoran</span><span class="ai-pill">🏢 ${attractCount} AVM / Okul / Hastane</span><span class="ai-pill">🅿️ ${parkCount} Kayıtlı Otopark</span>`
+    : `<span class="ai-pill">🕒 Saat &amp; Gün Modeli (OSM meşgul)</span>`;
+  document.getElementById('ai-advice').textContent = chance < 40
+    ? 'Çevrede mekan yoğunluğu yüksek. Ana caddede dönmek yerine 250–350 m dışarıdaki ara sokaklara yönel veya üstten "Kapalı" filtresini aç.'
+    : chance < 65
+      ? 'Mevcut saatte boşluk bulunabilir; 🛰️ Uydu butonunu açıp yan sokaklardaki ceplere göz atmak zaman kazandırır.'
+      : 'Bu saatte ve çevrede sokak parkı şansı yüksek görünüyor. Park edince 🚗 butonuna basıp konumunu kaydetmeyi unutma.';
+  document.getElementById('ai-loading').style.display = 'none';
+  document.getElementById('ai-content').style.display = 'block';
+}
+
+
+// ─── v3.6: GOOGLE ADMOB ÖDÜLLÜ VİDEO REKLAM ───
+// AdMob hesabın hazır olunca buradaki Test ID yerine kendi Rewarded Ad Unit ID'ni yaz ve ADMOB_IS_TESTING = false yap:
+const ADMOB_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917';
+const ADMOB_IS_TESTING = true;
+let admobReady = false;
+
+async function initAdMob() {
+  const AdMob = window.Capacitor?.Plugins?.AdMob;
+  if (!AdMob || admobReady) return;
+  try {
+    await AdMob.initialize({ initializeForTesting: ADMOB_IS_TESTING });
+    admobReady = true;
+  } catch (e) { console.warn('AdMob baslatilamadi:', e); }
+}
+
+async function watchRewardedAd() {
+  const btn = document.getElementById('btn-watch-ad');
+  const AdMob = window.Capacitor?.Plugins?.AdMob;
+  if (!AdMob) { showToast('🎬 Ödüllü video reklam yalnızca Android uygulamasında çalışır.', 'error'); return; }
+  const orig = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Reklam yükleniyor…'; }
+  try {
+    if (!admobReady) await initAdMob();
+    await AdMob.prepareRewardVideoAd({ adId: ADMOB_REWARDED_ID, isTesting: ADMOB_IS_TESTING });
+    const reward = await AdMob.showRewardVideoAd();
+    if (reward) {
+      hotViewsLeft = (hotViewsLeft || 0) + 3;
+      localStorage.setItem('pb_hot_free', String(hotViewsLeft));
+      recordUserContribution(15);
+      closeProSheet();
+      renderProfile();
+      showToast('🎉 +3 Sıcak Yer hakkı ve +15 puan kazandın!', 'success');
+    }
+  } catch (e) {
+    console.warn('AdMob reklam hatasi:', e);
+    showToast('Reklam şu an yüklenemedi, biraz sonra tekrar dene.', 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = orig; }
+  }
+}
+
+// ─── BOOT ────────────────────────────────────────────
+initSupabase();
+initAdMob();
+initSearch();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(e => console.warn('SW kaydı atlandı:', e));
+  });
+}
+document.getElementById('bottom-nav').style.display = 'none'; // açılış ekranında menü gizli
+if (localStorage.getItem('pb_onboarded')) {
+  goTo('map');
+  setTimeout(initMap, 100);
+}
+</script>
+</body>
+</html>
