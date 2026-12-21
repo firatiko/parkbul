@@ -8,7 +8,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ParkBul">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-512.png">
 <title>ParkBul</title>
 
 <!-- Leaflet CSS -->
@@ -1044,7 +1043,7 @@ html, body {
 .pro-perk { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 13.5px; color: var(--txt-pri); }
 
 
-/* ─── v3.10: RESPONSIVE TELEFON/TABLET + ALT PENCERE TAŞMA DÜZELTMESİ ─── */
+/* ─── v3.11: RESPONSIVE TELEFON/TABLET + ALT PENCERE TAŞMA DÜZELTMESİ ─── */
 :root { --safe-t: env(safe-area-inset-top, 0px); }
 #app { max-width: 100% !important; width: 100%; }
 .map-header { padding-top: calc(14px + var(--safe-t)) !important; }
@@ -1068,12 +1067,12 @@ html, body {
 }
 
 
-/* ─── v3.10: KAPALI ALT PENCERE SIZINTISI VE SADE HARİTA DÜZELTMESİ ─── */
+/* ─── v3.11: KAPALI ALT PENCERE SIZINTISI VE SADE HARİTA DÜZELTMESİ ─── */
 .radius-picker { visibility: hidden; pointer-events: none; }
 .radius-picker.open { visibility: visible; pointer-events: all; }
 
 
-/* ─── v3.10: UYDU KATMANI VE AKILLI PARK TAHMİNİ ─── */
+/* ─── v3.11: UYDU KATMANI VE AKILLI PARK TAHMİNİ ─── */
 #leaflet-map.sat-mode .leaflet-tile-pane { filter: none !important; }
 .sat-btn, .ai-btn {
   position: absolute; right: 16px; z-index: 500;
@@ -1107,7 +1106,7 @@ html, body {
 }
 
 
-/* ─── v3.10: HARİTADA UZUN BASMA (MANUEL NOKTA İŞARETLEME) ─── */
+/* ─── v3.11: HARİTADA UZUN BASMA (MANUEL NOKTA İŞARETLEME) ─── */
 .pick-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
 .pick-btn {
   width: 100%; padding: 14px 16px; border-radius: var(--r);
@@ -1120,7 +1119,7 @@ html, body {
 .pick-btn:active { transform: scale(.98); }
 
 
-/* ─── v3.10: iOS SAFARI UZUN BASMA + ANLIK HARİTA ─── */
+/* ─── v3.11: iOS SAFARI UZUN BASMA + ANLIK HARİTA ─── */
 #leaflet-map, #leaflet-map * {
   -webkit-touch-callout: none !important;
   -webkit-user-select: none !important;
@@ -1435,9 +1434,9 @@ html, body {
         <span style="color:var(--danger);">Yerel Verilerimi Sıfırla</span>
         <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
-      <div class="menu-item" onclick="showToast('ParkBul v3.10 · Play Store Sürümü', 'success')">
+      <div class="menu-item" onclick="showToast('ParkBul v3.11 · Play Store Sürümü', 'success')">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        <span>Hakkında (v3.10)</span>
+        <span>Hakkında (v3.11)</span>
         <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
     </div>
@@ -1532,7 +1531,7 @@ html, body {
     <button class="btn-primary" onclick="activateProDemo()">Yakında Google Play'de · 69 ₺/ay</button>
   </div>
 
-  <!-- ░░ AKILLI PARK TAHMİNİ SHEET (v3.10) ░░ -->
+  <!-- ░░ AKILLI PARK TAHMİNİ SHEET (v3.11) ░░ -->
   <div class="rp-backdrop" id="ai-backdrop" onclick="closeSmartForecast()"></div>
   <div class="radius-picker" id="ai-sheet">
     <div class="rp-handle"></div>
@@ -1550,11 +1549,12 @@ html, body {
       </div>
       <div class="ai-pills" id="ai-pills"></div>
       <div class="ai-advice" id="ai-advice"></div>
+      <div id="ai-eu-guide" style="display:none;margin-top:12px;padding:12px;border-radius:12px;background:rgba(77,163,255,.1);border:1px solid rgba(77,163,255,.28);font-size:12.5px;line-height:1.5;color:var(--txt-pri);"></div>
       <button class="btn-primary" onclick="closeSmartForecast()">Haritaya Dön</button>
     </div>
   </div>
 
-  <!-- ░░ HARİTADAN NOKTA SEÇ SHEET (v3.10) ░░ -->
+  <!-- ░░ HARİTADAN NOKTA SEÇ SHEET (v3.11) ░░ -->
   <div class="rp-backdrop" id="map-pick-backdrop" onclick="closeMapPickSheet()"></div>
   <div class="radius-picker" id="map-pick-sheet">
     <div class="rp-handle"></div>
@@ -1811,16 +1811,42 @@ async function fetchOsmParking(lat, lng, r, key) {
 }
 
 // Bir sokağın bir tarafı için: 'free' | 'paid' | 'no' | null (bilgi yok)
+function isInTurkey(lat, lng) {
+  return lat >= 35.8 && lat <= 42.2 && lng >= 25.6 && lng <= 44.9;
+}
+
 function sideStatus(t, side) {
   const v = t[`parking:${side}`] ?? t['parking:both'] ?? t[`parking:lane:${side}`] ?? t['parking:lane:both'];
   if (!v || v === 'separate') return null;
   const restr = t[`parking:${side}:restriction`] ?? t['parking:both:restriction']
              ?? t[`parking:condition:${side}`] ?? t['parking:condition:both'];
+  const acc = t[`parking:${side}:access`] ?? t['parking:both:access']
+           ?? t[`parking:condition:${side}:residents`] ?? t['parking:condition:both:residents'];
   if (['no','no_parking','no_stopping','fire_lane'].includes(v)) return 'no';
   if (['no_parking','no_stopping'].includes(restr)) return 'no';
+  if (['residents','permit','private'].includes(restr) || ['residents','permit','private'].includes(acc)) return 'permit';
   const fee = t[`parking:${side}:fee`] ?? t['parking:both:fee'];
   if (fee === 'yes' || ['ticket','disc','paid'].includes(restr)) return 'paid';
   return 'free';
+}
+
+function osmStreetRules(t, side) {
+  const get = (k) => t[`parking:${side}:${k}`] ?? t[`parking:both:${k}`] ?? t[`parking:condition:${side}:${k}`] ?? t[`parking:condition:both:${k}`];
+  const restr = t[`parking:${side}:restriction`] ?? t['parking:both:restriction']
+             ?? t[`parking:condition:${side}`] ?? t['parking:condition:both'];
+  const acc = get('access') ?? get('residents');
+  const maxstay = get('maxstay') ?? t.maxstay;
+  const hours = get('conditional') ?? get('time_interval') ?? t.opening_hours;
+  const out = [];
+  if (['residents','permit','private'].includes(restr) || ['residents','permit','private'].includes(acc)) {
+    out.push('<span style="color:#EF9F27">⚠️ Mahalle sakini / izin kartı gerekebilir</span>');
+  }
+  if (restr === 'disc') {
+    out.push('<span style="color:#4DA3FF">🔵 Mavi park diski (Parkscheibe) gerekli</span>');
+  }
+  if (maxstay) out.push('⏱️ Maks. süre: ' + escapeHtml(maxstay));
+  if (hours) out.push('🕒 Saat/kural: ' + escapeHtml(hours));
+  return out.length ? '<br>' + out.join('<br>') : '';
 }
 
 // Çizgiyi yolun sağına/soluna metre cinsinden kaydır
@@ -1840,11 +1866,12 @@ function offsetLine(pts, meters) {
 }
 
 const OSM_STYLE = {
-  free: { color: '#00E5A0', weight: 5, opacity: .9 },
-  paid: { color: '#4DA3FF', weight: 5, opacity: .9 },
-  no:   { color: '#E24B4A', weight: 4, opacity: .85, dashArray: '6 6' }
+  free:   { color: '#00E5A0', weight: 5, opacity: .9 },
+  paid:   { color: '#4DA3FF', weight: 5, opacity: .9 },
+  permit: { color: '#EF9F27', weight: 5, opacity: .9, dashArray: '5 4' },
+  no:     { color: '#E24B4A', weight: 4, opacity: .85, dashArray: '6 6' }
 };
-const OSM_LABEL = { free: 'Park serbest', paid: 'Ücretli park', no: 'Park yasak' };
+const OSM_LABEL = { free: 'Park serbest', paid: 'Ücretli park', permit: 'İzinli / mahalle sakini', no: 'Park yasak' };
 const TR_MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 
 // "Son güncelleme: Mart 2022" + 3 yıldan eskiyse uyarı
@@ -1906,6 +1933,8 @@ function renderOsmParking(elements) {
         t.parking === 'street_side' ? 'Yol kenarı park alanı' : null,
         t.fee === 'yes' ? 'Ücretli' : t.fee === 'no' ? 'Ücretsiz' : null,
         t.capacity ? `Kapasite: ${escapeHtml(t.capacity)}` : null,
+        t.maxstay ? `⏱️ Maks. süre: ${escapeHtml(t.maxstay)}` : null,
+        (t.access === 'private' || t.access === 'customers') ? `⚠️ Erişim: ${t.access === 'private' ? 'Özel' : 'Sadece müşteriler'}` : null,
         t.opening_hours ? `Saatler: ${escapeHtml(t.opening_hours)}` : null
       ].filter(Boolean).join('<br>');
       const qLat = searchLat ?? userLat;
@@ -1916,7 +1945,7 @@ function renderOsmParking(elements) {
         id: 'osm_' + el.id,
         name: t.name || (spotType === 'covered' ? 'Kapalı Otopark' : spotType === 'street' ? 'Yol Kenarı Park' : 'Açık Otopark'),
         type: spotType, lat: lat, lng: lon,
-        price: t.fee === 'yes' ? 50 : null,
+        price: t.fee === 'yes' ? (isInTurkey(lat, lon) ? 50 : -1) : null,
         capacity: t.capacity ? parseInt(t.capacity, 10) || null : null,
         source: 'osm', has_ev: t.charging_station === 'yes', is_featured: false,
         opening_hours: t.opening_hours || null, status: 'unknown',
@@ -1934,7 +1963,7 @@ function renderOsmParking(elements) {
       drew = true;
       const name = t.name ? escapeHtml(t.name) : 'İsimsiz sokak';
       L.polyline(offsetLine(el.geometry, off), OSM_STYLE[st])
-        .bindPopup(`<b>${name}</b><br>${side === 'right' ? 'Sağ' : 'Sol'} taraf: ${OSM_LABEL[st]}${osmFooter(el)}`)
+        .bindPopup(`<b>${name}</b><br>${side === 'right' ? 'Sağ' : 'Sol'} taraf: ${OSM_LABEL[st]}${osmStreetRules(t, side)}${osmFooter(el)}`)
         .addTo(osmLayer);
     });
     if (drew) streets++;
@@ -1981,7 +2010,7 @@ async function runSearch(q, autoPick = false) {
   box.innerHTML = '<div class="sr-empty">Aranıyor…</div>';
   box.classList.add('show');
   let url = 'https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5'
-          + '&countrycodes=tr&accept-language=tr&q=' + encodeURIComponent(q);
+          + '&accept-language=tr,en&q=' + encodeURIComponent(q);
   if (userLat != null) {
     // Kullanıcının çevresindeki sonuçları öne al (sınırlamadan)
     url += `&viewbox=${userLng-0.4},${userLat+0.4},${userLng+0.4},${userLat-0.4}`;
@@ -1998,7 +2027,7 @@ async function runSearch(q, autoPick = false) {
     box.innerHTML = searchResults.map((r, i) => {
       const a = r.address || {};
       const main = r.name || a.road || a.suburb || a.neighbourhood || r.display_name.split(',')[0];
-      const sub = [a.suburb || a.neighbourhood, a.town || a.city_district, a.city || a.province || a.state]
+      const sub = [a.suburb || a.neighbourhood, a.town || a.city_district, a.city || a.province || a.state, a.country_code && a.country_code !== 'tr' ? a.country : null]
                     .filter(Boolean).filter(x => x !== main).join(', ');
       return `<div class="sr-item" onclick="pickResult(${i})">
         <div class="sr-main">${escapeHtml(main)}</div>
@@ -2151,7 +2180,7 @@ function renderSpots() {
           ${s.is_featured ? '<span class="meta-tag feat">⭐ Onaylı</span>' : ''}
           ${s.has_ev ? '<span class="meta-tag ev">⚡ EV</span>' : ''}
           <span class="meta-tag">${s.distance_m < 1000 ? Math.round(s.distance_m)+'m' : (s.distance_m/1000).toFixed(1)+'km'}</span>
-          ${!s.price ? '<span class="meta-tag accent">Ücretsiz</span>' : `<span class="meta-tag">${s.price}₺</span>`}
+          ${!s.price ? '<span class="meta-tag accent">Ücretsiz</span>' : (s.price < 0 ? '<span class="meta-tag">Ücretli</span>' : `<span class="meta-tag">${s.price}₺</span>`)}
         </div>
       </div>`;
     }).join('');
@@ -2184,7 +2213,7 @@ async function openSpotDetail(spot) {
   document.getElementById('detail-cap').textContent = (spot.source === 'user' && spot.type === 'street') ? 'Belirtilmedi (Sokak)' : (spot.capacity ? spot.capacity + ' araç' : 'Belirtilmedi');
   document.getElementById('detail-dist').textContent = spot.distance_m < 1000
     ? Math.round(spot.distance_m) + ' m' : (spot.distance_m/1000).toFixed(1) + ' km';
-  document.getElementById('detail-price').textContent = spot.price ? spot.price + ' ₺/saat' : 'Ücretsiz';
+  document.getElementById('detail-price').textContent = spot.price ? (spot.price < 0 ? 'Ücretli (Yerel tarife)' : spot.price + ' ₺/saat') : 'Ücretsiz';
   document.getElementById('detail-ev').textContent = spot.has_ev ? '⚡ Var (EV Şarj)' : 'Yok';
   document.getElementById('detail-hours').textContent = spot.opening_hours || (spot.type === 'street' ? '7/24 (Sokak)' : 'Belirtilmedi');
   const dens = estimateDensity(spot);
@@ -2454,7 +2483,7 @@ function renderSaved() {
         </div>
         <div class="saved-info">
           <div class="saved-name">${escapeHtml(s.name)}</div>
-          <div class="saved-meta">${escapeHtml(typeLabel(s.type))} · ${s.price ? s.price+'₺/sa' : 'Ücretsiz'}</div>
+          <div class="saved-meta">${escapeHtml(typeLabel(s.type))} · ${s.price ? (s.price < 0 ? 'Ücretli' : s.price+'₺/sa') : 'Ücretsiz'}</div>
         </div>
         <div class="saved-status">
           <div class="status-dot dot-${s.status === 'just_left' ? 'available' : (s.status || 'unknown')}"></div>
@@ -3066,7 +3095,7 @@ function resetAllUserData() {
 }
 
 
-// ─── v3.10: UYDU GÖRÜNÜMÜ, AKILLI ÇEVRE TAHMİNİ & TAZE GPS PARK ───
+// ─── v3.11: UYDU GÖRÜNÜMÜ, AKILLI ÇEVRE TAHMİNİ & TAZE GPS PARK ───
 var baseTileLayer = null, satTileLayer = null, satLabelsLayer = null, isSatellite = false;
 
 function toggleSatellite() {
@@ -3091,6 +3120,37 @@ function toggleSatellite() {
     if (baseTileLayer) baseTileLayer.addTo(leafletMap);
     showToast('🗺️ Koyu sokak haritasına dönüldü');
   }
+}
+
+
+var EU_PARKING_RULES = {
+  de: { flag: '🇩🇪', name: 'Almanya', tips: ['<b>Parkscheibe (Mavi Disk):</b> Saat ikonu olan ücretsiz alanlarda mavi park diskini ön cama koymak zorunlu.', '<b>Bewohnerparken:</b> Sadece mahalle sakinlerine ayrılan yerlere park etmeyin (çekici/ceza).', '<b>Umweltplakette:</b> Şehir merkezlerinde yeşil çevre etiketi gerekir. Ödeme: EasyPark / Parkster.'] },
+  ch: { flag: '🇨🇭', name: 'İsviçre', tips: ['<b>Mavi Çizgi (Blaue Zone):</b> Mavi park diskiyle genelde 1 saat ücretsiz (Pazar/gece serbest).', '<b>Beyaz Çizgi:</b> Ücretli veya süreli — tabelayı kontrol edin. <b>Sarı Çizgi:</b> Özel alan, park yasak.', '<b>Ödeme:</b> Parkmetre, EasyPark veya Twint.'] },
+  it: { flag: '🇮🇹', name: 'İtalya', tips: ['<b>ZTL (Sınırlı Trafik Bölgesi):</b> Tarihi merkezlerde kameralı yasak bölge — izinsiz girişte yüksek ceza!', '<b>Çizgi Renkleri:</b> Beyaz = ücretsiz, Mavi = ücretli, Sarı = sadece sakin/engelli (yasak).', '<b>Ödeme:</b> Parkmetre veya EasyPark (fişi ön cama bırakın).'] },
+  nl: { flag: '🇳🇱', name: 'Hollanda', tips: ['<b>Plaka Tanıma:</b> Merkezde park ücretleri çok yüksektir; kamera aracı otomatik ceza keser.', '<b>Sarı Çizgi:</b> Düz sarı = durmak yasak, kesikli sarı = park yasak.', '<b>İpucu:</b> Amsterdam/Rotterdam merkezde <b>P+R (Park & Ride)</b> kullanmak çok daha ucuzdur.'] },
+  at: { flag: '🇦🇹', name: 'Avusturya', tips: ['<b>Kurzparkzone:</b> Viyana ve büyük şehirlerin neredeyse tamamı hafta içi kısa süreli ücretli bölgedir.', '<b>Ödeme:</b> Handyparken uygulaması veya tütün bayilerinden (Trafik) Parkschein bileti.', '<b>Dikkat:</b> "Anrainerparken" tabelalı yerler yalnızca mahalle sakinlerinedir.'] },
+  be: { flag: '🇧🇪', name: 'Belçika', tips: ['<b>Mavi Bölge:</b> Mavi park diski ile genelde 2 saat ücretsiz.', '<b>LEZ (Düşük Emisyon):</b> Brüksel, Anvers ve Gent\'te yabancı plakalı araçların önceden kaydı gerekir.', '<b>Ödeme:</b> Parkmetre, 4411 veya EasyPark.'] },
+  fr: { flag: '🇫🇷', name: 'Fransa', tips: ['<b>"PAYANT" Çizgisi:</b> Yerde Payant yazan beyaz kesikli alanlar ücretlidir.', '<b>Livraison:</b> Sarı çizgili yükleme alanlarına park etmeyin. <b>Crit\'Air:</b> Büyük şehirlerde çevre etiketi gerekir.', '<b>Ödeme:</b> PayByPhone, Flowbird veya EasyPark.'] },
+  es: { flag: '🇪🇸', name: 'İspanya', tips: ['<b>Çizgi Renkleri:</b> Mavi = ORA ücretli (genelde maks. 2–4 sa), Yeşil/Turuncu = öncelikle mahalle sakini, Sarı = yasak.', '<b>ZBE:</b> Madrid ve Barselona merkezlerinde düşük emisyon bölgesi kameralarına dikkat.', '<b>Ödeme:</b> Telpark, ElParking veya EasyPark.'] },
+  dk: { flag: '🇩🇰', name: 'Danimarka', tips: ['<b>P-skive (Park Diski):</b> Süreli ücretsiz yerlerde ön camdaki park diskini varış saatine ayarlayın.', '<b>10 Metre Kuralı:</b> Kavşak ve yaya geçitlerine 10 metreden yakın park yasaktır (sıkı denetim).', '<b>Ödeme:</b> EasyPark veya ParkMan.'] },
+  no: { flag: '🇳🇴', name: 'Norveç', tips: ['<b>Kameralı Otopark:</b> Çoğu otopark plaka okuyarak otomatik ücretlendirir (EasyPark / AutoPASS).', '<b>Tabelalar:</b> "Parkering forbudt" ve kış temizlik saatlerine dikkat.', '<b>EV Şarj:</b> Şarj noktaları yaygındır ancak sadece şarj ederken park edilebilir.'] },
+  se: { flag: '🇸🇪', name: 'İsveç', tips: ['<b>Gidiş Yönü Kuralı:</b> Aracı yalnızca trafik akış yönünde park etmek zorunludur (ters yöne ceza).', '<b>Avgift / P-skiva:</b> Avgift = ücretli, P-skiva = park diski zorunlu. <b>Städdag</b> (temizlik günü) saatine dikkat.', '<b>Ödeme:</b> EasyPark veya Parkster.'] }
+};
+
+async function detectEuCountryCode(lat, lng) {
+  if (isInTurkey(lat, lng)) return null;
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 3500);
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=3&lat=${lat}&lon=${lng}`, {
+      headers: { 'Accept': 'application/json' }, signal: ctrl.signal
+    });
+    if (res.ok) {
+      const j = await res.json();
+      return (j.address?.country_code || '').toLowerCase() || null;
+    }
+  } catch (e) {} finally { clearTimeout(t); }
+  return null;
 }
 
 function closeSmartForecast() {
@@ -3161,15 +3221,27 @@ async function openSmartForecast() {
     : chance < 65
       ? 'Mevcut saatte boşluk bulunabilir; 🛰️ Uydu butonunu açıp yan sokaklardaki ceplere göz atmak zaman kazandırır.'
       : 'Bu saatte ve çevrede sokak parkı şansı yüksek görünüyor. Park edince 🚗 butonuna basıp konumunu kaydetmeyi unutma.';
+  const euBox = document.getElementById('ai-eu-guide');
+  if (euBox) {
+    euBox.style.display = 'none';
+    euBox.innerHTML = '';
+    const cc = await detectEuCountryCode(lat, lng);
+    const guide = cc && EU_PARKING_RULES[cc];
+    if (guide) {
+      euBox.innerHTML = `<div style="font-weight:700;margin-bottom:6px;color:#4DA3FF;">${guide.flag} ${guide.name} Park Kuralları Rehberi</div>`
+        + guide.tips.map(x => `<div style="margin-top:4px;">• ${x}</div>`).join('');
+      euBox.style.display = 'block';
+    }
+  }
   document.getElementById('ai-loading').style.display = 'none';
   document.getElementById('ai-content').style.display = 'block';
 }
 
 
-// ─── v3.10: GOOGLE ADMOB ÖDÜLLÜ VİDEO REKLAM ───
+// ─── v3.11: GOOGLE ADMOB ÖDÜLLÜ VİDEO REKLAM ───
 // AdMob hesabın hazır olunca buradaki Test ID yerine kendi Rewarded Ad Unit ID'ni yaz ve ADMOB_IS_TESTING = false yap:
-const ADMOB_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917';
-const ADMOB_IS_TESTING = true;
+const ADMOB_REWARDED_ID = 'ca-app-pub-2716616049950660/9945268503';
+const ADMOB_IS_TESTING = false;
 let admobReady = false;
 
 async function initAdMob() {
@@ -3208,7 +3280,7 @@ async function watchRewardedAd() {
 }
 
 
-// ─── v3.10: HARİTADA UZUN BASMA İLE MANUEL NOKTA SEÇİMİ ───
+// ─── v3.11: HARİTADA UZUN BASMA İLE MANUEL NOKTA SEÇİMİ ───
 var pickedLat = null, pickedLng = null, pickedMarker = null;
 var reportCustomLat = null, reportCustomLng = null;
 
@@ -3287,7 +3359,7 @@ function pickActionSecret() {
 }
 
 
-// ─── v3.10: SUİSTİMAL KORUMASI (300m KİLİDİ + 15 DK TEKRAR & SAATLİK LİMİT) ───
+// ─── v3.11: SUİSTİMAL KORUMASI (300m KİLİDİ + 15 DK TEKRAR & SAATLİK LİMİT) ───
 function checkReportGuard(lat, lng, spotKey) {
   if (userLat != null && lat != null && haversine(userLat, userLng, lat, lng) > 300) {
     showToast('📍 Topluluğa bildirim yalnızca bulunduğun yerin 300m çevresinde yapılabilir.', 'error');
