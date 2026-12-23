@@ -1126,6 +1126,57 @@ html, body {
   user-select: none !important;
 }
 
+
+/* ─── v4.0: GİZLİ KAHRAMAN TOPLULUK KATMANI ─── */
+.hero-btn {
+  position: absolute; right: 14px; top: calc(230px + var(--safe-t)); z-index: 500;
+  width: 42px; height: 42px; border-radius: 50%;
+  background: rgba(17, 25, 34, .92); border: 1.5px solid rgba(0, 229, 160, .45);
+  color: var(--txt-pri); font-size: 19px; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 14px rgba(0,0,0,.4); cursor: pointer; backdrop-filter: blur(8px);
+}
+.hero-btn:active { transform: scale(.94); }
+.hero-tabs { display: flex; gap: 8px; margin: 12px 0; }
+.hero-tab {
+  flex: 1; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--bg-card); color: var(--txt-sec); font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.hero-tab.active { background: rgba(0,229,160,.14); border-color: var(--accent); color: var(--accent); }
+.hero-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
+.hero-chip {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 13px; border-radius: 12px; border: 1px solid var(--border);
+  background: var(--bg-card); color: var(--txt-pri); font-size: 13px; font-weight: 500;
+  text-align: left; cursor: pointer;
+}
+.hero-chip:active { transform: scale(.98); border-color: var(--accent); }
+.hero-chip small { color: var(--txt-sec); font-size: 11px; white-space: nowrap; }
+.hero-pin {
+  width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 14px; border: 2px solid #fff; box-shadow: 0 2px 10px rgba(0,0,0,.5);
+}
+.hero-pin.live-good { background: #00C98D; animation: heroPulse 2s infinite; }
+.hero-pin.live-warn { background: #E24B4A; animation: heroPulse 2s infinite; }
+.hero-pin.field     { background: #2D6CDF; }
+@keyframes heroPulse {
+  0%   { box-shadow: 0 0 0 0 rgba(0,229,160,.55); }
+  70%  { box-shadow: 0 0 0 11px rgba(0,229,160,0); }
+  100% { box-shadow: 0 0 0 0 rgba(0,229,160,0); }
+}
+.hero-pop-actions { display: flex; gap: 6px; margin-top: 8px; }
+.hero-pop-btn {
+  flex: 1; padding: 6px 8px; border-radius: 8px; border: 1px solid #2b3a4a;
+  background: #13202e; color: #e8f1f8; font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.hero-pop-btn.good { border-color: #00E5A0; color: #00E5A0; }
+.hero-impact-card {
+  margin: 0 0 14px; padding: 13px 15px; border-radius: 14px;
+  background: linear-gradient(135deg, rgba(0,229,160,.11), rgba(77,163,255,.09));
+  border: 1px solid rgba(0,229,160,.28);
+}
+.hero-impact-card h4 { margin: 0 0 4px; font-size: 14px; color: var(--accent); }
+.hero-impact-card p { margin: 0; font-size: 12.5px; color: var(--txt-sec); line-height: 1.45; }
+
 </style>
 </head>
 <body>
@@ -1204,6 +1255,7 @@ html, body {
       <button class="osm-btn on" id="osm-btn" onclick="toggleOsmLayer()" title="Sokak park haritası">P</button>
       <button class="sat-btn" id="sat-btn" onclick="toggleSatellite()" title="Uydu görünümü">🛰️</button>
       <button class="ai-btn" id="ai-btn" onclick="openSmartForecast()" title="Akıllı park tahmini">✨</button>
+      <button class="hero-btn" id="hero-btn" onclick="openHeroSheet()" title="Arkadan gelene haber ver">🌿</button>
       <button id="search-area-btn" onclick="searchThisMapArea()" style="display:none;position:absolute;top:128px;left:50%;transform:translateX(-50%);z-index:550;background:var(--bg-card);color:var(--txt-pri);border:1px solid var(--accent);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap;">🔍 Bu bölgede ara</button>
       <button id="eu-banner-btn" onclick="openSmartForecast()" style="display:none;position:absolute;top:168px;left:50%;transform:translateX(-50%);z-index:550;background:rgba(20,34,56,.95);color:#7CC0FF;border:1px solid rgba(77,163,255,.55);border-radius:999px;padding:6px 14px;font-size:12px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap;"></button>
       <div class="osm-legend" id="osm-legend">
@@ -1405,6 +1457,10 @@ html, body {
       </div>
       <span class="pro-pill" id="pro-pill">İncele</span>
     </div>
+    <div class="hero-impact-card" id="hero-impact-card">
+      <h4>🌿 Sessiz Katkın</h4>
+      <p id="hero-impact-text">Bıraktığın notlar adını göstermeden arkadan gelen sürücülere yol gösterir.</p>
+    </div>
     <div class="menu-list">
       <div class="menu-item" onclick="openProSheet()">
         <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1436,9 +1492,9 @@ html, body {
         <span style="color:var(--danger);">Yerel Verilerimi Sıfırla</span>
         <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
-      <div class="menu-item" onclick="showToast('ParkBul v1.0.5 · Play Store Sürümü', 'success')">
+      <div class="menu-item" onclick="showToast('ParkBul v1.1.0 · Play Store Sürümü', 'success')">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        <span>Hakkında (v1.0.5)</span>
+        <span>Hakkında (v1.1.0)</span>
         <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
     </div>
@@ -1565,8 +1621,23 @@ html, body {
     <div class="pick-actions">
       <button class="pick-btn primary" onclick="pickActionReport()">🟢 Burayı Park Durumu Bildir (+10 Puan)</button>
       <button class="pick-btn" onclick="pickActionPark()">🚗 Aracımı Buraya İşaretle</button>
+      <button class="pick-btn" onclick="pickActionHero()">🌿 Arkadan Gelene Not / Sinyal Bırak</button>
       <button class="pick-btn" onclick="pickActionSecret()">🔒 Gizli Yerlerime Kaydet (Sadece Bana Özel)</button>
     </div>
+  </div>
+
+  <!-- ░░ GİZLİ KAHRAMAN SİNYAL ÇEKMECESİ (v4.0) ░░ -->
+  <div class="rp-backdrop" id="hero-backdrop" onclick="closeHeroSheet()"></div>
+  <div class="radius-picker" id="hero-sheet">
+    <div class="rp-handle"></div>
+    <div class="rp-title">🌿 Arkadan Gelene Haber Ver</div>
+    <div style="font-size:12.5px;color:var(--txt-sec);margin-top:-4px;">Adın görünmez, sadece arkadan gelene yol gösterirsin.</div>
+    <div class="hero-tabs">
+      <button class="hero-tab active" id="htab-field" onclick="switchHeroTab('field')">📌 Kalıcı Saha Notu</button>
+      <button class="hero-tab" id="htab-live" onclick="switchHeroTab('live')">⚡ Anlık Durum</button>
+    </div>
+    <div class="hero-grid" id="hero-options"></div>
+    <button class="btn-secondary" style="width:100%;" onclick="closeHeroSheet()">Vazgeç</button>
   </div>
 </div>
 
@@ -2156,6 +2227,7 @@ async function loadNearbySpots() {
   const qLat = searchLat ?? userLat;
   const qLng = searchLng ?? userLng;
   loadOsmParking(qLat, qLng);
+  loadHeroSignals(qLat, qLng);
   updateEuBanner(qLat, qLng);
   if (!supabase_client || qLat == null) {
     loadMockSpots();
@@ -2570,6 +2642,7 @@ function renderSaved() {
 
 // ─── PROFILE ─────────────────────────────────────────
 function renderProfile() {
+  refreshHeroImpact(false);
   const reports = userStats.reports || 0;
   const points  = userStats.points  || 0;
   const streak  = userStats.streak  || 0;
@@ -2767,6 +2840,7 @@ async function submitVacate(shareWithCommunity = true) {
     lng: prevCar.lng
   });
 
+  submitHeroSignalRaw('leaving_now', prevCar.lat, prevCar.lng, true);
   if (res.ok) {
     recordUserContribution(15);
     showToast('🚗 Yerini paylaştığın için teşekkürler! +15 puan', 'success');
@@ -3473,6 +3547,190 @@ if (localStorage.getItem('pb_onboarded')) {
   goTo('map');
   setTimeout(initMap, 100);
 }
+
+// ─── v4.0: GİZLİ KAHRAMAN TOPLULUK KATMANI ───
+var heroLayer = null;
+var heroCustomLat = null, heroCustomLng = null;
+var activeHeroTab = 'field';
+
+var HERO_CATALOG = {
+  evening_free: { kind: 'field', icon: '🌙', label: 'Akşam / hafta sonu ücretsiz', sub: 'Kalıcı', desc: 'Akşam veya hafta sonu ücretsiz park alanı' },
+  cash_only:    { kind: 'field', icon: '💵', label: 'Sadece nakit / kart geçmiyor', sub: 'Kalıcı', desc: 'Ödemede yalnızca nakit geçiyor' },
+  narrow_entry: { kind: 'field', icon: '↔️', label: 'Giriş dar / büyük araç zorlanır', sub: 'Kalıcı', desc: 'Giriş dar, SUV/büyük araçlar dikkat etmeli' },
+  valet_risk:   { kind: 'field', icon: '⚠️', label: 'Değnekçi / kontrolsüz alan', sub: 'Kalıcı', desc: 'Kontrolsüz alan / değnekçi uyarısı' },
+  ev_broken:    { kind: 'field', icon: '🔌', label: 'EV şarj / engelli yeri arızalı', sub: 'Kalıcı', desc: 'EV şarj cihazı veya özel alan kullanılamıyor' },
+  leaving_now:  { kind: 'live',  icon: '🌿', label: 'Çıkıyorum, yerim boşaldı', sub: '15 dk', desc: 'Bir sürücü az önce buradan çıktı — yer hâlâ boş olabilir' },
+  street_open:  { kind: 'live',  icon: '🟢', label: 'Sokakta rahat yer var', sub: '30 dk', desc: 'Bu sokakta şu an rahat park yeri görünüyor' },
+  street_full:  { kind: 'live',  icon: '🔴', label: 'Tamamen dolu, girme', sub: '30 dk', desc: 'Sokak tamamen dolu bildirildi — başka sokağa yönelin' },
+  tow_alert:    { kind: 'live',  icon: '🚨', label: 'Çekici / ceza denetimi var', sub: '45 dk', desc: 'Bu bölgede çekici veya ceza denetimi bildirildi' },
+  road_closed:  { kind: 'live',  icon: '🚧', label: 'Yol çalışması / sokak kapalı', sub: '60 dk', desc: 'Yol çalışması nedeniyle park/geçiş kapalı' }
+};
+
+function getHeroDeviceHash() {
+  var h = localStorage.getItem('pb_hero_dev');
+  if (!h || h.length < 12) {
+    h = 'pb_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
+    localStorage.setItem('pb_hero_dev', h);
+  }
+  return h;
+}
+
+function heroTimeAgo(iso) {
+  var mins = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (mins < 60) return mins + ' dk önce';
+  var hrs = Math.round(mins / 60);
+  if (hrs < 24) return hrs + ' saat önce';
+  return Math.round(hrs / 24) + ' gün önce';
+}
+
+function openHeroSheet(lat, lng) {
+  heroCustomLat = lat ?? null;
+  heroCustomLng = lng ?? null;
+  switchHeroTab('field');
+  document.getElementById('hero-sheet').classList.add('open');
+  document.getElementById('hero-backdrop').classList.add('open');
+}
+
+function closeHeroSheet() {
+  document.getElementById('hero-sheet').classList.remove('open');
+  document.getElementById('hero-backdrop').classList.remove('open');
+  heroCustomLat = heroCustomLng = null;
+}
+
+function pickActionHero() {
+  var la = pickedLat, ln = pickedLng;
+  closeMapPickSheet();
+  openHeroSheet(la, ln);
+}
+
+function switchHeroTab(tab) {
+  activeHeroTab = tab;
+  document.getElementById('htab-field').classList.toggle('active', tab === 'field');
+  document.getElementById('htab-live').classList.toggle('active', tab === 'live');
+  var box = document.getElementById('hero-options');
+  var items = Object.keys(HERO_CATALOG).filter(function(k) { return HERO_CATALOG[k].kind === tab; });
+  box.innerHTML = items.map(function(k) {
+    var it = HERO_CATALOG[k];
+    return '<button class="hero-chip" onclick="sendHeroSignal(\'' + k + '\')"><span>' + it.icon + ' ' + it.label + '</span><small>' + it.sub + '</small></button>';
+  }).join('');
+}
+
+async function submitHeroSignalRaw(code, lat, lng, silent) {
+  if (!supabase_client || lat == null || lng == null) return { ok: false };
+  try {
+    var r = await supabase_client.rpc('submit_hero_signal', {
+      p_code: code, p_lat: lat, p_lng: lng, p_device_hash: getHeroDeviceHash()
+    });
+    if (r.error) throw r.error;
+    return r.data || { ok: false };
+  } catch (e) {
+    if (!silent) console.warn('hero submit error:', e);
+    return { ok: false };
+  }
+}
+
+async function sendHeroSignal(code) {
+  var lat = heroCustomLat ?? userLat;
+  var lng = heroCustomLng ?? userLng;
+  if (lat == null || lng == null) {
+    showToast('Önce konumunun alınmasını bekle veya haritada bir noktaya uzun bas.', 'error');
+    return;
+  }
+  if (userLat != null && userLng != null && haversine(userLat, userLng, lat, lng) > 350) {
+    showToast('Sinyal bırakmak için o noktaya en fazla 350 m mesafede olmalısın.', 'error');
+    return;
+  }
+  closeHeroSheet();
+  var res = await submitHeroSignalRaw(code, lat, lng, false);
+  if (res.ok) {
+    showToast(res.merged ? '🌿 Mevcut not tazelendi, teşekkürler.' : '🌿 Teşekkürler — notun sessizce haritaya eklendi.', 'success');
+    loadHeroSignals(lat, lng);
+    refreshHeroImpact(false);
+  } else if (res.reason === 'rate_limited') {
+    showToast('Saatte en fazla 6 sinyal bırakabilirsin, biraz sonra tekrar dene.', 'error');
+  } else {
+    showToast('Şu an gönderilemedi, bağlantını kontrol et.', 'error');
+  }
+}
+
+async function loadHeroSignals(lat, lng) {
+  if (!supabase_client || !leafletMap || lat == null || lng == null) return;
+  try {
+    var r = await supabase_client.rpc('nearby_hero_signals', {
+      user_lat: lat, user_lng: lng, radius_m: Math.max(RADIUS_M * 2, 1200)
+    });
+    if (r.error || !Array.isArray(r.data)) return;
+    if (heroLayer) leafletMap.removeLayer(heroLayer);
+    heroLayer = L.layerGroup();
+    r.data.forEach(function(sig) {
+      var meta = HERO_CATALOG[sig.code];
+      if (!meta) return;
+      var cls = sig.kind === 'field' ? 'field'
+              : (sig.code === 'tow_alert' || sig.code === 'road_closed' || sig.code === 'street_full' ? 'live-warn' : 'live-good');
+      var icon = L.divIcon({
+        className: '',
+        html: '<div class="hero-pin ' + cls + '">' + meta.icon + '</div>',
+        iconSize: [28, 28], iconAnchor: [14, 14]
+      });
+      var helpTxt = sig.helpful_count > 0 ? '<br><span style="color:#00E5A0">✓ ' + sig.helpful_count + ' sürücü doğruladı</span>' : '';
+      var pop = '<b>' + meta.icon + ' ' + meta.label + '</b><br>'
+        + '<span style="color:#c9d6e2">' + meta.desc + '</span><br>'
+        + '<span style="color:#8899aa;font-size:11px">' + (sig.kind === 'field' ? 'Saha notu · ' : '') + heroTimeAgo(sig.created_at) + '</span>'
+        + helpTxt
+        + '<div class="hero-pop-actions">'
+        + '<button class="hero-pop-btn good" onclick="voteHeroSignal(\'' + sig.id + '\',\'helpful\')">İşime yaradı</button>'
+        + '<button class="hero-pop-btn" onclick="voteHeroSignal(\'' + sig.id + '\',\'expired\')">Geçerli değil</button>'
+        + '</div>';
+      L.marker([sig.lat, sig.lng], { icon: icon }).bindPopup(pop).addTo(heroLayer);
+    });
+    heroLayer.addTo(leafletMap);
+  } catch (e) { console.warn('hero load error:', e); }
+}
+
+async function voteHeroSignal(id, vote) {
+  if (!supabase_client) return;
+  try {
+    var r = await supabase_client.rpc('vote_hero_signal', {
+      p_signal_id: id, p_vote: vote, p_device_hash: getHeroDeviceHash()
+    });
+    if (r.error) throw r.error;
+    if (leafletMap) leafletMap.closePopup();
+    if (r.data && r.data.already_voted) {
+      showToast('Bu not için geri bildirimin zaten kayıtlı.');
+    } else if (vote === 'helpful') {
+      showToast('🌿 Teşekkürün sessizce iletildi.', 'success');
+    } else {
+      showToast('Geri bildirimin alındı, not güncellendi.');
+    }
+    var qLat = searchLat ?? userLat, qLng = searchLng ?? userLng;
+    if (qLat != null) loadHeroSignals(qLat, qLng);
+  } catch (e) { showToast('İşlem tamamlanamadı.', 'error'); }
+}
+
+async function refreshHeroImpact(showWhisper) {
+  if (!supabase_client) return;
+  try {
+    var r = await supabase_client.rpc('my_hero_impact', { p_device_hash: getHeroDeviceHash() });
+    if (r.error || !r.data) return;
+    var sc = r.data.signals_count || 0;
+    var ht = r.data.helpful_total || 0;
+    var el = document.getElementById('hero-impact-text');
+    if (el) {
+      el.textContent = sc === 0
+        ? 'Henüz not bırakmadın. Haritadaki 🌿 butonundan adını göstermeden arkadan gelene yol gösterebilirsin.'
+        : 'Bugüne kadar ' + sc + ' sessiz not bıraktın' + (ht > 0 ? '; ' + ht + ' sürücünün işini kolaylaştırdı.' : '.');
+    }
+    if (showWhisper && ht > 0) {
+      var prev = parseInt(localStorage.getItem('pb_hero_seen_help') || '0', 10);
+      if (ht > prev) {
+        localStorage.setItem('pb_hero_seen_help', String(ht));
+        setTimeout(function() { showToast('🌿 Bıraktığın notlar ' + ht + ' sürücünün işini kolaylaştırdı.', 'success'); }, 2200);
+      }
+    }
+  } catch (e) {}
+}
+setTimeout(function() { refreshHeroImpact(true); }, 2500);
+
 </script>
 </body>
 </html>
