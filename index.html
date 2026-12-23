@@ -1453,7 +1453,7 @@ html, body {
       <span style="font-size:26px;">⚡</span>
       <div>
         <h4>ParkBul Pro</h4>
-        <p id="pro-status-sub">Sınırsız sıcak yer, canlı alarm &amp; reklamsız harita</p>
+        <p id="pro-status-sub">Sınırsız sıcak yer ve canlı park alarmı</p>
       </div>
       <span class="pro-pill" id="pro-pill">İncele</span>
     </div>
@@ -1492,9 +1492,9 @@ html, body {
         <span style="color:var(--danger);">Yerel Verilerimi Sıfırla</span>
         <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
-      <div class="menu-item" onclick="showToast('ParkBul v1.1.0 · Play Store Sürümü', 'success')">
+      <div class="menu-item" onclick="showToast('ParkBul v1.1.1 · Play Store Sürümü', 'success')">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        <span>Hakkında (v1.1.0)</span>
+        <span>Hakkında (v1.1.1)</span>
         <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
     </div>
@@ -1585,7 +1585,6 @@ html, body {
     <div class="pro-perk">📊 <span>Gelişmiş saatlik doluluk tahmini ve alternatif rota</span></div>
     <div class="pro-perk">🚫 <span>Sponsorlu kartlar olmadan sade harita deneyimi</span></div>
     <div style="margin:14px 0;font-size:12px;color:var(--txt-sec);" id="pro-credit-info"></div>
-    <button class="btn-primary" id="btn-watch-ad" onclick="watchRewardedAd()" style="background:var(--bg-high);color:var(--accent);border:1px solid var(--accent);margin-bottom:10px;">🎬 Kısa Video İzle (+3 Sıcak Yer &amp; +15 Puan)</button>
     <button class="btn-primary" onclick="activateProDemo()">Yakında Google Play'de · 69 ₺/ay</button>
   </div>
 
@@ -2669,7 +2668,7 @@ function renderProfile() {
   const proSub = document.getElementById('pro-status-sub');
   if (proPill && proSub) {
     proPill.textContent = isPro ? 'Aktif ✓' : 'İncele';
-    proSub.textContent = isPro ? 'Sınırsız sıcak yer ve reklamsız harita açık' : 'Sınırsız sıcak yer, canlı alarm & reklamsız harita';
+    proSub.textContent = isPro ? 'Sınırsız sıcak yer ve canlı park alarmı açık' : 'Sınırsız sıcak yer ve canlı park alarmı';
   }
   const row = document.getElementById('badges-row');
   if (row) {
@@ -3381,46 +3380,6 @@ async function openSmartForecast() {
 }
 
 
-// ─── v3.11: GOOGLE ADMOB ÖDÜLLÜ VİDEO REKLAM ───
-// AdMob hesabın hazır olunca buradaki Test ID yerine kendi Rewarded Ad Unit ID'ni yaz ve ADMOB_IS_TESTING = false yap:
-const ADMOB_REWARDED_ID = 'ca-app-pub-2716616049950660/9945268503';
-const ADMOB_IS_TESTING = false;
-let admobReady = false;
-
-async function initAdMob() {
-  const AdMob = window.Capacitor?.Plugins?.AdMob;
-  if (!AdMob || admobReady) return;
-  try {
-    await AdMob.initialize({ initializeForTesting: ADMOB_IS_TESTING });
-    admobReady = true;
-  } catch (e) { console.warn('AdMob baslatilamadi:', e); }
-}
-
-async function watchRewardedAd() {
-  const btn = document.getElementById('btn-watch-ad');
-  const AdMob = window.Capacitor?.Plugins?.AdMob;
-  if (!AdMob) { showToast('🎬 Ödüllü video reklam yalnızca Android uygulamasında çalışır.', 'error'); return; }
-  const orig = btn ? btn.textContent : '';
-  if (btn) { btn.disabled = true; btn.textContent = 'Reklam yükleniyor…'; }
-  try {
-    if (!admobReady) await initAdMob();
-    await AdMob.prepareRewardVideoAd({ adId: ADMOB_REWARDED_ID, isTesting: ADMOB_IS_TESTING });
-    const reward = await AdMob.showRewardVideoAd();
-    if (reward) {
-      hotViewsLeft = (hotViewsLeft || 0) + 3;
-      localStorage.setItem('pb_hot_free', String(hotViewsLeft));
-      recordUserContribution(15);
-      closeProSheet();
-      renderProfile();
-      showToast('🎉 +3 Sıcak Yer hakkı ve +15 puan kazandın!', 'success');
-    }
-  } catch (e) {
-    console.warn('AdMob reklam hatasi:', e);
-    showToast('Reklam şu an yüklenemedi, biraz sonra tekrar dene.', 'error');
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = orig; }
-  }
-}
 
 
 // ─── v3.11: HARİTADA UZUN BASMA İLE MANUEL NOKTA SEÇİMİ ───
@@ -3534,7 +3493,6 @@ function checkReportGuard(lat, lng, spotKey) {
 
 // ─── BOOT ────────────────────────────────────────────
 initSupabase();
-initAdMob();
 initSearch();
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
