@@ -1776,7 +1776,7 @@ function getLocation() {
         showToast('📍 Konum alınamadı, harita açıldı', 'error');
       }
     },
-    { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
   );
 }
 
@@ -1818,8 +1818,7 @@ function setUserLocation(lat, lng) {
 
 function centerOnUser() {
   if (searchLat != null) { clearSearch(); return; }
-  if (userLat) leafletMap.setView([userLat, userLng], 16);
-  else getLocation();
+  getLocation();
 }
 
 // ─── OSM SOKAK PARK KATMANI (Overpass API) ──────────
@@ -3672,16 +3671,17 @@ async function loadHeroSignals(lat, lng) {
         html: '<div class="hero-pin ' + cls + '">' + meta.icon + '</div>',
         iconSize: [28, 28], iconAnchor: [14, 14]
       });
-      var helpTxt = sig.helpful_count > 0 ? '<br><span style="color:#00E5A0">✓ ' + sig.helpful_count + ' sürücü doğruladı</span>' : '';
-      var pop = '<b>' + meta.icon + ' ' + meta.label + '</b><br>'
-        + '<span style="color:#c9d6e2">' + meta.desc + '</span><br>'
-        + '<span style="color:#8899aa;font-size:11px">' + (sig.kind === 'field' ? 'Saha notu · ' : '') + heroTimeAgo(sig.created_at) + '</span>'
-        + helpTxt
-        + '<div class="hero-pop-actions">'
-        + '<button class="hero-pop-btn good" onclick="voteHeroSignal(\'' + sig.id + '\',\'helpful\')">İşime yaradı</button>'
-        + '<button class="hero-pop-btn" onclick="voteHeroSignal(\'' + sig.id + '\',\'expired\')">Geçerli değil</button>'
-        + '</div>';
-      L.marker([sig.lat, sig.lng], { icon: icon }).bindPopup(pop).addTo(heroLayer);
+      L.marker([sig.lat, sig.lng], { icon: icon }).bindPopup(function() {
+        var helpTxt = sig.helpful_count > 0 ? '<br><span style="color:#00E5A0">✓ ' + sig.helpful_count + ' sürücü doğruladı</span>' : '';
+        return '<b>' + meta.icon + ' ' + meta.label + '</b><br>'
+          + '<span style="color:#c9d6e2">' + meta.desc + '</span><br>'
+          + '<span style="color:#8899aa;font-size:11px">' + (sig.kind === 'field' ? 'Saha notu · ' : '') + heroTimeAgo(sig.created_at) + '</span>'
+          + helpTxt
+          + '<div class="hero-pop-actions">'
+          + '<button class="hero-pop-btn good" onclick="voteHeroSignal(\'' + sig.id + '\',\'helpful\')">İşime yaradı</button>'
+          + '<button class="hero-pop-btn" onclick="voteHeroSignal(\'' + sig.id + '\',\'expired\')">Geçerli değil</button>'
+          + '</div>';
+      }).addTo(heroLayer);
     });
     heroLayer.addTo(leafletMap);
   } catch (e) { console.warn('hero load error:', e); }
@@ -3730,6 +3730,16 @@ async function refreshHeroImpact(showWhisper) {
   } catch (e) {}
 }
 setTimeout(function() { refreshHeroImpact(true); }, 2500);
+function autoRefreshHeroSignals() {
+  if (document.hidden) return;
+  if (leafletMap && leafletMap._popup && leafletMap._popup.isOpen()) return;
+  var qLat = searchLat ?? userLat, qLng = searchLng ?? userLng;
+  if (qLat != null && qLng != null) loadHeroSignals(qLat, qLng);
+}
+setInterval(autoRefreshHeroSignals, 45000);
+document.addEventListener('visibilitychange', function() {
+  if (!document.hidden) autoRefreshHeroSignals();
+});
 
 </script>
 </body>
