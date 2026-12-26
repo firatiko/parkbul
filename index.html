@@ -1177,6 +1177,59 @@ html, body {
 .hero-impact-card h4 { margin: 0 0 4px; font-size: 14px; color: var(--accent); }
 .hero-impact-card p { margin: 0; font-size: 12.5px; color: var(--txt-sec); line-height: 1.45; }
 
+
+/* ─── v4.1 (1.2.0): SAKİN SÜRÜŞ MODU ─── */
+.drive-btn {
+  position: absolute; right: 14px; top: calc(278px + var(--safe-t)); z-index: 500;
+  width: 42px; height: 42px; border-radius: 50%;
+  background: rgba(17, 25, 34, .92); border: 1.5px solid rgba(77, 163, 255, .55);
+  color: var(--txt-pri); font-size: 19px; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 14px rgba(0,0,0,.4); cursor: pointer; backdrop-filter: blur(8px);
+}
+.drive-btn:active { transform: scale(.94); }
+#drive-overlay {
+  display: none; position: fixed; inset: 0; z-index: 9500;
+  background: #0B1118; color: #F1F6FA;
+  flex-direction: column; justify-content: space-between;
+  padding: calc(18px + var(--safe-t)) 18px calc(22px + var(--safe-b));
+}
+#drive-overlay.open { display: flex; }
+.drv-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.drv-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 13px; border-radius: 999px;
+  background: rgba(0,229,160,.14); border: 1px solid rgba(0,229,160,.4);
+  color: #00E5A0; font-size: 13px; font-weight: 700;
+}
+.drv-mute {
+  padding: 9px 14px; border-radius: 12px; border: 1px solid #2A3A4B;
+  background: #14202C; color: #F1F6FA; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.drv-center { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.drv-alert {
+  display: none; padding: 15px 16px; border-radius: 16px;
+  font-size: 17px; font-weight: 700; line-height: 1.35;
+}
+.drv-alert.good { display: block; background: rgba(0,229,160,.16); border: 2px solid #00E5A0; color: #00E5A0; }
+.drv-alert.warn { display: block; background: rgba(226,75,74,.18); border: 2px solid #E24B4A; color: #FF7B7A; }
+.drv-card {
+  background: #131E2A; border: 1px solid #243445; border-radius: 20px; padding: 20px 18px;
+}
+.drv-kicker { font-size: 12.5px; color: #8FA3B8; text-transform: uppercase; letter-spacing: .5px; font-weight: 700; }
+.drv-spot-name { font-size: 24px; font-weight: 800; margin: 6px 0 8px; line-height: 1.2; color: #FFFFFF; }
+.drv-spot-meta { font-size: 17px; color: #00E5A0; font-weight: 700; }
+.drv-sub { font-size: 13.5px; color: #9BB0C4; margin-top: 8px; line-height: 1.4; }
+.drv-actions { display: flex; flex-direction: column; gap: 10px; }
+.drv-btn-go {
+  width: 100%; padding: 17px; border-radius: 16px; border: none;
+  background: #00E5A0; color: #06121A; font-size: 18px; font-weight: 800; cursor: pointer;
+}
+.drv-btn-go:disabled { opacity: .45; }
+.drv-btn-exit {
+  width: 100%; padding: 15px; border-radius: 16px; border: 1px solid #2B3B4C;
+  background: #162230; color: #DCE7F2; font-size: 16px; font-weight: 700; cursor: pointer;
+}
+
 </style>
 </head>
 <body>
@@ -1256,6 +1309,7 @@ html, body {
       <button class="sat-btn" id="sat-btn" onclick="toggleSatellite()" title="Uydu görünümü">🛰️</button>
       <button class="ai-btn" id="ai-btn" onclick="openSmartForecast()" title="Akıllı park tahmini">✨</button>
       <button class="hero-btn" id="hero-btn" onclick="openHeroSheet()" title="Arkadan gelene haber ver">🌿</button>
+      <button class="drive-btn" id="drive-btn" onclick="startDriveMode()" title="Sakin Sürüş Modu">🚘</button>
       <button id="search-area-btn" onclick="searchThisMapArea()" style="display:none;position:absolute;top:128px;left:50%;transform:translateX(-50%);z-index:550;background:var(--bg-card);color:var(--txt-pri);border:1px solid var(--accent);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap;">🔍 Bu bölgede ara</button>
       <button id="eu-banner-btn" onclick="openSmartForecast()" style="display:none;position:absolute;top:168px;left:50%;transform:translateX(-50%);z-index:550;background:rgba(20,34,56,.95);color:#7CC0FF;border:1px solid rgba(77,163,255,.55);border-radius:999px;padding:6px 14px;font-size:12px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap;"></button>
       <div class="osm-legend" id="osm-legend">
@@ -1492,9 +1546,9 @@ html, body {
         <span style="color:var(--danger);">Yerel Verilerimi Sıfırla</span>
         <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
-      <div class="menu-item" onclick="showToast('ParkBul v1.1.1 · Play Store Sürümü', 'success')">
+      <div class="menu-item" onclick="showToast('ParkBul v1.2.0 · Play Store Sürümü', 'success')">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        <span>Hakkında (v1.1.1)</span>
+        <span>Hakkında (v1.2.0)</span>
         <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
     </div>
@@ -3699,6 +3753,223 @@ document.addEventListener('visibilitychange', function() {
   if (!document.hidden) autoRefreshHeroSignals();
 });
 
+
+// ─── v4.1 (1.2.0): SAKİN SÜRÜŞ MODU (ÖN PLAN · ARKA PLAN İZNİ YOK) ───
+var driveActive = false;
+var driveMuted = false;
+var driveWatchId = null;
+var driveWakeLock = null;
+var driveNearestSpot = null;
+var driveSpokenIds = new Set();
+var driveLastScanLat = null, driveLastScanLng = null, driveLastScanTs = 0;
+var driveLastSpeakLat = null, driveLastSpeakLng = null, driveLastSpeakTs = 0;
+var driveEuSpoken = false;
+
+function driveSpeak(text) {
+  if (!driveActive || driveMuted || !text || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'tr-TR';
+    u.rate = 1.02;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function toggleDriveMute() {
+  driveMuted = !driveMuted;
+  var btn = document.getElementById('drv-mute-btn');
+  if (btn) btn.textContent = driveMuted ? '🔇 Sessiz' : '🔊 Ses Açık';
+  if (driveMuted && 'speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+}
+
+async function startDriveMode() {
+  if (!navigator.geolocation) {
+    showToast('Bu cihazda GPS desteklenmiyor.', 'error');
+    return;
+  }
+  driveActive = true;
+  driveNearestSpot = null;
+  driveSpokenIds = new Set();
+  driveLastScanLat = driveLastScanLng = null;
+  driveLastScanTs = 0;
+  driveLastSpeakLat = driveLastSpeakLng = null;
+  driveLastSpeakTs = 0;
+  driveEuSpoken = false;
+
+  document.getElementById('drive-overlay').classList.add('open');
+  document.getElementById('drv-alert').className = 'drv-alert';
+  document.getElementById('drv-alert').textContent = '';
+  document.getElementById('drv-spot-name').textContent = 'GPS bekleniyor…';
+  document.getElementById('drv-spot-meta').textContent = '—';
+  document.getElementById('drv-go-btn').disabled = true;
+
+  if (navigator.wakeLock && navigator.wakeLock.request) {
+    try { driveWakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  }
+
+  driveWatchId = navigator.geolocation.watchPosition(
+    function(pos) {
+      if (!driveActive) return;
+      var lat = pos.coords.latitude;
+      var lng = pos.coords.longitude;
+      var kmh = pos.coords.speed != null && pos.coords.speed >= 0 ? Math.round(pos.coords.speed * 3.6) : 0;
+      var spEl = document.getElementById('drv-speed');
+      if (spEl) spEl.textContent = String(kmh);
+      var moved = driveLastScanLat == null ? 9999 : haversine(driveLastScanLat, driveLastScanLng, lat, lng);
+      if (moved >= 40 || (Date.now() - driveLastScanTs) >= 15000) {
+        driveLastScanLat = lat; driveLastScanLng = lng; driveLastScanTs = Date.now();
+        scanDriveArea(lat, lng, kmh);
+      }
+    },
+    function() {
+      var n = document.getElementById('drv-spot-name');
+      if (n && !driveNearestSpot) n.textContent = 'GPS sinyali zayıf, bekleniyor…';
+    },
+    { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+  );
+}
+
+function stopDriveMode() {
+  driveActive = false;
+  if (driveWatchId != null && navigator.geolocation) {
+    navigator.geolocation.clearWatch(driveWatchId);
+    driveWatchId = null;
+  }
+  if (driveWakeLock) {
+    try { driveWakeLock.release(); } catch (e) {}
+    driveWakeLock = null;
+  }
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  document.getElementById('drive-overlay').classList.remove('open');
+}
+
+function navigateToDriveSpot() {
+  if (!driveNearestSpot) return;
+  var url = 'https://www.google.com/maps/dir/?api=1&destination=' + driveNearestSpot.lat + ',' + driveNearestSpot.lng + '&travelmode=driving';
+  window.open(url, '_blank', 'noopener');
+}
+
+async function scanDriveArea(lat, lng, kmh) {
+  if (!supabase_client || !driveActive) return;
+  var spots = [], signals = [];
+  try {
+    var r1 = await supabase_client.rpc('nearby_spots', { user_lat: lat, user_lng: lng, radius_m: 350 });
+    if (!r1.error && Array.isArray(r1.data)) spots = r1.data;
+  } catch (e) {}
+  try {
+    var r2 = await supabase_client.rpc('nearby_hero_signals', { user_lat: lat, user_lng: lng, radius_m: 350 });
+    if (!r2.error && Array.isArray(r2.data)) signals = r2.data;
+  } catch (e) {}
+  if (!driveActive) return;
+
+  var critical = signals.find(function(s) {
+    return s.distance_m <= 300 && (s.code === 'tow_alert' || s.code === 'leaving_now');
+  });
+  var alertEl = document.getElementById('drv-alert');
+  if (critical) {
+    var d = Math.round(critical.distance_m);
+    if (critical.code === 'tow_alert') {
+      alertEl.className = 'drv-alert warn';
+      alertEl.textContent = '🚨 Dikkat: ' + d + ' m çevrede çekici / ceza denetimi bildirildi!';
+      if (!driveSpokenIds.has('sig_' + critical.id)) {
+        driveSpokenIds.add('sig_' + critical.id);
+        driveSpeak('Dikkat, ' + d + ' metre çevrede çekici veya ceza denetimi bildirildi.');
+      }
+    } else {
+      alertEl.className = 'drv-alert good';
+      alertEl.textContent = '🌿 ' + d + ' m ileride bir sürücü az önce yerini boşalttı!';
+      if (!driveSpokenIds.has('sig_' + critical.id)) {
+        driveSpokenIds.add('sig_' + critical.id);
+        driveSpeak(d + ' metre ileride bir sürücü az önce yerini boşalttı.');
+      }
+    }
+  } else {
+    alertEl.className = 'drv-alert';
+    alertEl.textContent = '';
+  }
+
+  spots.sort(function(a, b) { return (a.distance_m || 0) - (b.distance_m || 0); });
+  var nearest = spots[0] || null;
+  driveNearestSpot = nearest;
+  var goBtn = document.getElementById('drv-go-btn');
+  var kicker = document.getElementById('drv-kicker');
+  var nameEl = document.getElementById('drv-spot-name');
+  var metaEl = document.getElementById('drv-spot-meta');
+
+  if (nearest) {
+    var dist = Math.round(nearest.distance_m || 0);
+    var priceTxt = !nearest.price ? 'Ücretsiz' : (nearest.price < 0 ? 'Ücretli' : nearest.price + ' ₺/sa');
+    kicker.textContent = '350m İÇİNDE ' + spots.length + ' PARK YERİ';
+    nameEl.textContent = nearest.name || 'Yakın Park Yeri';
+    metaEl.textContent = dist + ' m · ' + priceTxt + (nearest.has_ev ? ' · ⚡ EV' : '');
+    goBtn.disabled = false;
+
+    var isFirst = driveLastSpeakTs === 0;
+    var elapsed = (Date.now() - driveLastSpeakTs) / 1000;
+    var movedSpeak = driveLastSpeakLat == null ? 9999 : haversine(driveLastSpeakLat, driveLastSpeakLng, lat, lng);
+    var alreadySpoken = driveSpokenIds.has('sp_' + nearest.id);
+    if (!critical && !alreadySpoken && (isFirst || (kmh <= 25 && elapsed >= 90 && movedSpeak >= 250))) {
+      driveSpokenIds.add('sp_' + nearest.id);
+      driveLastSpeakTs = Date.now();
+      driveLastSpeakLat = lat; driveLastSpeakLng = lng;
+      var msg = spots.length > 1
+        ? ('Çevrende ' + spots.length + ' park yeri var, en yakını ' + dist + ' metrede.')
+        : ('En yakın park yeri ' + dist + ' metrede.');
+      driveSpeak(msg);
+    }
+  } else {
+    kicker.textContent = '350m ÇEVRE TARANIYOR';
+    nameEl.textContent = 'Yakında kayıtlı otopark yok';
+    metaEl.textContent = 'İlerledikçe otomatik taranıyor';
+    goBtn.disabled = true;
+    if (driveLastSpeakTs === 0) {
+      driveLastSpeakTs = Date.now();
+      driveLastSpeakLat = lat; driveLastSpeakLng = lng;
+    }
+  }
+
+  if (!driveEuSpoken && !isInTurkey(lat, lng)) {
+    driveEuSpoken = true;
+    var cc = await detectEuCountryCode(lat, lng);
+    var g = cc && EU_PARKING_RULES[cc];
+    if (g && driveActive) {
+      var subEl = document.getElementById('drv-sub');
+      if (subEl) subEl.textContent = g.flag + ' ' + g.name + ': Yerel park çizgilerine ve tabelalara dikkat edin.';
+      if (!critical) setTimeout(function() { driveSpeak(g.name + ' bölgesindesiniz, yerel park çizgileri ve park diski kurallarına dikkat edin.'); }, 3200);
+    }
+  }
+}
+
+document.addEventListener('visibilitychange', function() {
+  if (document.hidden && driveActive) stopDriveMode();
+});
+
 </script>
+
+<div id="drive-overlay" aria-live="polite">
+  <div class="drv-top">
+    <div class="drv-badge">🚗 Sürüş Modu · <span id="drv-speed">0</span> km/s</div>
+    <button class="drv-mute" id="drv-mute-btn" onclick="toggleDriveMute()">🔊 Ses Açık</button>
+  </div>
+  <div class="drv-center">
+    <div class="drv-alert" id="drv-alert"></div>
+    <div class="drv-card">
+      <div class="drv-kicker" id="drv-kicker">350m ÇEVRE TARANIYOR</div>
+      <div class="drv-spot-name" id="drv-spot-name">Konum alınıyor…</div>
+      <div class="drv-spot-meta" id="drv-spot-meta">—</div>
+      <div class="drv-sub" id="drv-sub">Yavaşladığında (25 km/s altı) yeni park yeri veya kritik uyarı varsa kısaca sesli bildirilir.</div>
+    </div>
+  </div>
+  <div class="drv-actions">
+    <button class="drv-btn-go" id="drv-go-btn" onclick="navigateToDriveSpot()" disabled>📍 En Yakın Otoparka Git</button>
+    <button class="drv-btn-exit" onclick="stopDriveMode()">Sürüş Modunu Kapat</button>
+  </div>
+</div>
+
 </body>
 </html>
