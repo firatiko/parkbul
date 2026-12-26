@@ -151,6 +151,7 @@ html, body {
   transition: transform .1s, box-shadow .2s;
 }
 .btn-primary:active { transform: scale(.98); }
+.btn-secondary { padding: 14px; background: var(--bg-high); color: var(--txt-sec); font-size: 14px; font-weight: 600; border: 1px solid var(--border); border-radius: var(--r); cursor: pointer; font-family: inherit; }
 
 /* ─── TOUR ───────────────────────────────────────── */
 #tour-overlay {
@@ -1531,12 +1532,12 @@ html, body {
         <span>Uygulamayı Tanı</span>
         <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
-      <div class="menu-item" onclick="window.open('privacy-policy.html', '_blank', 'noopener')">
+      <div class="menu-item" onclick="window.open('https://firatiko.github.io/parkbul-legal/privacy-policy.html', '_blank', 'noopener')">
         <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         <span>Gizlilik Politikası (KVKK)</span>
         <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
-      <div class="menu-item" onclick="window.open('terms.html', '_blank', 'noopener')">
+      <div class="menu-item" onclick="window.open('https://firatiko.github.io/parkbul-legal/terms.html', '_blank', 'noopener')">
         <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
         <span>Kullanım Koşulları</span>
         <svg class="chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
@@ -2736,11 +2737,12 @@ function renderProfile() {
 }
 
 function shareApp() {
-  const shareData = { title: 'ParkBul', text: 'Sokak park yeri bulucu ParkBul ile boş yerleri anında gör!', url: window.location.href };
+  const storeUrl = 'https://play.google.com/store/apps/details?id=com.parkbul.app';
+  const shareData = { title: 'ParkBul', text: 'Sokak park yeri bulucu ParkBul ile boş yerleri anında gör!', url: storeUrl };
   if (navigator.share) {
     navigator.share(shareData).catch(() => {});
   } else if (navigator.clipboard) {
-    navigator.clipboard.writeText(window.location.href).then(() => showToast('📋 Bağlantı kopyalandı!', 'success'));
+    navigator.clipboard.writeText(storeUrl).then(() => showToast('📋 Play Store bağlantısı kopyalandı!', 'success'));
   } else {
     showToast('ParkBul bağlantısını paylaşabilirsiniz');
   }
@@ -3763,11 +3765,11 @@ var driveLastSpeakLat = null, driveLastSpeakLng = null, driveLastSpeakTs = 0;
 var driveEuSpoken = false;
 
 function driveSpeak(text) {
+  if (!driveActive || driveMuted || !text) return;
   if (window._pbNativeSpeak && window._pbNativeSpeak(text)) return;
-
-  if (!driveActive || driveMuted || !text || !('speechSynthesis' in window)) return;
+  if (!('speechSynthesis' in window)) return;
   try {
-    if (window._pbNativeStop) window._pbNativeStop(); window.speechSynthesis.cancel();
+    window.speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(text);
     u.lang = 'tr-TR';
     u.rate = 1.02;
@@ -3779,8 +3781,9 @@ function toggleDriveMute() {
   driveMuted = !driveMuted;
   var btn = document.getElementById('drv-mute-btn');
   if (btn) btn.textContent = driveMuted ? '🔇 Sessiz' : '🔊 Ses Açık';
-  if (driveMuted && 'speechSynthesis' in window) {
-    try { if (window._pbNativeStop) window._pbNativeStop(); window.speechSynthesis.cancel(); } catch (e) {}
+  if (driveMuted) {
+    if (window._pbNativeStop) window._pbNativeStop();
+    if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
   }
 }
 
@@ -3789,7 +3792,13 @@ async function startDriveMode() {
     showToast('Bu cihazda GPS desteklenmiyor.', 'error');
     return;
   }
+  if (searchLat != null) clearSearch();
   driveActive = true;
+  driveMuted = false;
+  var mBtn = document.getElementById('drv-mute-btn');
+  if (mBtn) mBtn.textContent = '🔊 Ses Açık';
+  var subEl = document.getElementById('drv-sub');
+  if (subEl) subEl.textContent = 'Yavaşladığında (25 km/s altı) yeni park yeri veya kritik uyarı varsa kısaca sesli bildirilir.';
   driveNearestSpot = null;
   driveSpokenIds = new Set();
   driveLastScanLat = driveLastScanLng = null;
@@ -3841,8 +3850,9 @@ function stopDriveMode() {
     try { driveWakeLock.release(); } catch (e) {}
     driveWakeLock = null;
   }
+  if (window._pbNativeStop) window._pbNativeStop();
   if ('speechSynthesis' in window) {
-    try { if (window._pbNativeStop) window._pbNativeStop(); window.speechSynthesis.cancel(); } catch (e) {}
+    try { window.speechSynthesis.cancel(); } catch (e) {}
   }
   document.getElementById('drive-overlay').classList.remove('open');
 }
@@ -3892,6 +3902,7 @@ async function scanDriveArea(lat, lng, kmh) {
     alertEl.textContent = '';
   }
 
+  spots = spots.filter(function(sp) { return sp.status !== 'full'; });
   spots.sort(function(a, b) { return (a.distance_m || 0) - (b.distance_m || 0); });
   var nearest = spots[0] || null;
   driveNearestSpot = nearest;
@@ -3926,10 +3937,7 @@ async function scanDriveArea(lat, lng, kmh) {
     nameEl.textContent = 'Yakında kayıtlı otopark yok';
     metaEl.textContent = 'İlerledikçe otomatik taranıyor';
     goBtn.disabled = true;
-    if (driveLastSpeakTs === 0) {
-      driveLastSpeakTs = Date.now();
-      driveLastSpeakLat = lat; driveLastSpeakLng = lng;
-    }
+
   }
 
   if (!driveEuSpoken && !isInTurkey(lat, lng)) {
