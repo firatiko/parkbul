@@ -1245,29 +1245,29 @@ html, body {
     <div class="ob-features">
       <div class="ob-feat">
         <div class="ob-feat-icon">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
         </div>
         <div class="ob-feat-text">
-          <h4>GPS ile Otomatik Konum</h4>
-          <p>Bulunduğun yere en yakın boş yerleri bul</p>
+          <h4>Türkiye &amp; 11 Avrupa Ülkesi</h4>
+          <p>13 büyükşehir + 23 Avrupa şehrinde sokak parkları ve kurallar</p>
         </div>
       </div>
       <div class="ob-feat">
         <div class="ob-feat-icon">
-          <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M5 17H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h14l4 4v4a2 2 0 0 1-2 2h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
         </div>
         <div class="ob-feat-text">
-          <h4>Topluluk Bildirimleri</h4>
-          <p>Kullanıcılar anlık doluluk bilgisi paylaşıyor</p>
+          <h4>Sakin Sürüş Modu</h4>
+          <p>Hedefe yaklaşırken yalnızca yavaşladığında boş yerleri sesli bildirir</p>
         </div>
       </div>
       <div class="ob-feat">
         <div class="ob-feat-icon">
-          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         </div>
         <div class="ob-feat-text">
-          <h4>Puan & Rozetler</h4>
-          <p>Katkıda bulunarak seviye atla, ödül kazan</p>
+          <h4>Gizli Kahraman &amp; %100 Reklamsız</h4>
+          <p>Üye olmadan anonim çekici ve boş yer uyarıları — sıfır reklam</p>
         </div>
       </div>
     </div>
@@ -2914,48 +2914,43 @@ function showToast(msg, type = '') {
 // ─── TOUR ────────────────────────────────────────────
 const TOUR_STEPS = [
   {
-    title: '📍 Konumunuz ve Canlı Harita',
-    desc: 'ParkBul, bulunduğunuz yerin etrafındaki sokak parklarını ve otoparkları gösterir. Yeşil nokta sizsiniz, kesikli daire arama yarıçapınızdır.',
+    title: '📍 Türkiye & Avrupa Canlı Harita',
+    desc: 'Türkiye\'de 13 büyükşehir ve Avrupa\'da 23 turistik şehirdeki otopark ve sokak kurallarını anında gösterir. Haritayı kaydırıp "Bu bölgede ara" ile başka bölgelere de bakabilirsiniz.',
     target: 'user-marker-area', cardPos: 'bottom', screen: 'map', action: null
   },
   {
-    title: '🟢 Renkler ve Filtreler',
-    desc: '🟢 Boş  🟡 Kısıtlı  🔴 Dolu\nÜstteki filtrelerden Ücretsiz, Kapalı, EV Şarjlı veya Onaylı otoparkları tek dokunuşla seçebilirsiniz.',
+    title: '🟢 Renkler, Filtreler & Yarıçap',
+    desc: '🟢 Boş  🟡 Kısıtlı  🔴 Dolu\nÜcretsiz, Kapalı veya EV Şarjlı filtreleriyle 100m–1km arasında arayın. Avrupa\'da sarı/kesikli çizgiler sakin ve park diski kurallarını uyarır.',
     target: 'spots-row', cardPos: 'top', screen: 'map', action: null
   },
   {
-    title: '⭕ Arama Yarıçapı',
-    desc: '100m ile 1km arasında arama alanınızı değiştirebilirsiniz. 13 büyükşehirde kayıtlı otoparklar anında listelenir.',
-    target: 'radius-pill-area', cardPos: 'top', screen: 'map', action: null
+    title: '🚘 Sakin Sürüş Modu',
+    desc: 'Hedefinize 2–3 dk kala tek dokunuşla açın. Ekran açık kalır; gereksiz konuşmadan yalnızca yavaşladığınızda yakındaki boş yerleri ve çekici uyarılarını kısaca fısıldar.',
+    target: 'drive-btn', cardPos: 'bottom', screen: 'map', action: null
   },
   {
-    title: '🅿️ Sokak Park Kuralları',
-    desc: 'P butonu sokak kenarı park kurallarını (serbest, ücretli, yasak) gösterir.',
+    title: '🌿 Gizli Kahraman (Anonim)',
+    desc: 'Üye olmadan, tek dokunuşla çekici uyarısı, boşalan yer veya ücretsiz sokak notu bırakın. Haritada herhangi bir noktaya uzun basarak da bildirim ekleyebilirsiniz.',
+    target: 'hero-btn', cardPos: 'bottom', screen: 'map', action: null
+  },
+  {
+    title: '🅿️ Sokak Kuralları & 🛰️ Uydu',
+    desc: 'P butonu sokak kenarı kurallarını (serbest, ücretli, yasak), uydu katmanı ise bilmediğiniz sokakların genişliğini ve park ceplerini önceden görmenizi sağlar.',
     target: 'osm-btn', cardPos: 'bottom', screen: 'map', action: null
   },
   {
-    title: '🛰️ Uydu Görünümü',
-    desc: 'Uydu katmanını açarak bilmediğiniz sokakların genişliğini, boş arsaları ve park ceplerini girmeden önce gözünüzle inceleyebilirsiniz.',
-    target: 'sat-btn', cardPos: 'bottom', screen: 'map', action: null
-  },
-  {
     title: '✨ Akıllı Park Tahmini',
-    desc: 'Canlı bildirim olmasa bile çevredeki kafe, restoran, AVM ve saat yoğunluğuna göre sokakta yer bulma şansınızı (%) anında hesaplar.',
+    desc: 'Çevredeki yoğunluk ve saat verisine göre sokakta yer bulma olasılığınızı (%) anında hesaplar.',
     target: 'ai-btn', cardPos: 'bottom', screen: 'map', action: null
   },
   {
     title: '🚗 Aracımı Park Ettim & Sayaç',
-    desc: 'Park ettiğinizde bu butona basın: aracınızın konumunu, kat/sokak notunu ve park süresi alarmını kaydedin. Çıkarken yerinizi paylaşıp +15 puan kazanın.',
+    desc: 'Park ettiğinizde aracın yerini, kat/sokak notunu ve park süresi alarmını kaydedin. Çıkarken tek tıkla yerinizi diğer sürücülere bırakın.',
     target: 'fab-park', cardPos: 'top', screen: 'map', action: null
   },
   {
-    title: '🔒 Gizli Yerlerim & Favoriler',
-    desc: 'Sadece size özel kuytu park sokaklarınızı kimseyle paylaşmadan cihazınızda saklayabilir, sık kullandığınız otoparkları favorileyebilirsiniz.',
-    target: 'saved-tab', cardPos: 'top', screen: 'map', action: null
-  },
-  {
-    title: '✅ Hazırsınız!',
-    desc: 'ParkBul kullanıma hazır. İlk park yerinizi bulun, aracınızı kaydedin ve kolayca sürüşe devam edin! 🚗',
+    title: '✅ %100 Reklamsız & Hazırsınız!',
+    desc: 'Üyeliksiz ve reklamsız ParkBul kullanıma hazır. Favori ve size özel gizli sokaklarınızı alt menüden yönetebilirsiniz. İyi sürüşler! 🚗',
     target: null, cardPos: 'center', screen: 'map', action: null
   }
 ];
@@ -3006,6 +3001,8 @@ function renderTourStep() {
     'report-tab':        () => document.querySelector('.nav-item[data-tab="report"]'),
     'saved-tab':         () => document.querySelector('.nav-item[data-tab="saved"]'),
     'profile-tab':       () => document.querySelector('.nav-item[data-tab="profile"]'),
+    'drive-btn':         () => document.getElementById('drive-btn') || document.getElementById('drive-mode-btn') || document.querySelector('[onclick*="Drive"], [onclick*="drive"]'),
+    'hero-btn':          () => document.getElementById('hero-btn') || document.getElementById('hero-fab') || document.querySelector('[onclick*="Hero"], [onclick*="hero"]'),
   };
 
   const appRect = document.getElementById('app').getBoundingClientRect();
@@ -3766,9 +3763,11 @@ var driveLastSpeakLat = null, driveLastSpeakLng = null, driveLastSpeakTs = 0;
 var driveEuSpoken = false;
 
 function driveSpeak(text) {
+  if (window._pbNativeSpeak && window._pbNativeSpeak(text)) return;
+
   if (!driveActive || driveMuted || !text || !('speechSynthesis' in window)) return;
   try {
-    window.speechSynthesis.cancel();
+    if (window._pbNativeStop) window._pbNativeStop(); window.speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(text);
     u.lang = 'tr-TR';
     u.rate = 1.02;
@@ -3781,7 +3780,7 @@ function toggleDriveMute() {
   var btn = document.getElementById('drv-mute-btn');
   if (btn) btn.textContent = driveMuted ? '🔇 Sessiz' : '🔊 Ses Açık';
   if (driveMuted && 'speechSynthesis' in window) {
-    try { window.speechSynthesis.cancel(); } catch (e) {}
+    try { if (window._pbNativeStop) window._pbNativeStop(); window.speechSynthesis.cancel(); } catch (e) {}
   }
 }
 
@@ -3843,7 +3842,7 @@ function stopDriveMode() {
     driveWakeLock = null;
   }
   if ('speechSynthesis' in window) {
-    try { window.speechSynthesis.cancel(); } catch (e) {}
+    try { if (window._pbNativeStop) window._pbNativeStop(); window.speechSynthesis.cancel(); } catch (e) {}
   }
   document.getElementById('drive-overlay').classList.remove('open');
 }
@@ -3948,6 +3947,33 @@ async function scanDriveArea(lat, lng, kmh) {
 document.addEventListener('visibilitychange', function() {
   if (document.hidden && driveActive) stopDriveMode();
 });
+
+
+// ─── NATIVE TTS BRIDGE (Android/iOS Capacitor) ───
+window._pbNativeSpeak = function(text) {
+  try {
+    var tts = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech;
+    if (!tts || !text) return false;
+    tts.speak({
+      text: String(text),
+      lang: 'tr-TR',
+      rate: 1.0,
+      pitch: 1.0,
+      volume: 1.0,
+      category: 'ambient',
+      queueStrategy: 0
+    }).catch(function() {
+      tts.speak({ text: String(text), lang: 'tr', rate: 1.0, pitch: 1.0, volume: 1.0, queueStrategy: 0 }).catch(function() {});
+    });
+    return true;
+  } catch (e) { return false; }
+};
+window._pbNativeStop = function() {
+  try {
+    var tts = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech;
+    if (tts && tts.stop) tts.stop().catch(function() {});
+  } catch (e) {}
+};
 
 </script>
 
